@@ -40,10 +40,6 @@ main{max-width:1400px;margin:0 auto;padding:18px max(2vw,16px) 40px}
 .dd{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:15px}
 .dd select{font:16px "Barlow",sans-serif;color:var(--ink);background:var(--bar);border:1px solid var(--line);border-radius:8px;height:44px;padding:0 10px;max-width:min(260px,70vw)}
 .dd select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.lately{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px;padding:14px 18px;margin-bottom:8px;max-width:900px}
-.lately p{margin:0 0 8px;font-size:16px;line-height:1.55}
-.lately p:last-child{margin-bottom:0}
-.lately small{color:var(--dim);font-size:13px}
 .tx .p{color:var(--ink)}
 .txlink{background:none;border:0;padding:0;color:var(--gold);cursor:pointer;font:inherit;text-decoration:underline;text-underline-offset:2px}
 .sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:16px 0 14px}
@@ -56,8 +52,13 @@ h3.grp:first-child{margin-top:4px}
 /* depth chart field */
 .field{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-areas:"lf . cf . rf" ". ss . b2 ." "b3 . . . b1" "dh . c . .";gap:16px;padding:22px;border:1px solid var(--line);border-radius:12px;background:#2f2f2f;overflow:hidden}
 .field>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* wide screens: the field keeps its proportions and each card has a fixed spot on it */
+@media(min-width:1001px){
+.field{display:block;aspect-ratio:480/400;max-width:1200px;margin:0 auto;padding:0;border:0;background:none;overflow:visible}
+.field .pos{position:absolute;width:17.50%;transform:translateX(-50%)}
+.a-cf{left:50.00%;top:0.75%}.a-lf{left:13.54%;top:23.75%}.a-rf{left:86.46%;top:23.75%}.a-ss{left:36.25%;top:37.50%}.a-b2{left:63.75%;top:37.50%}.a-b3{left:14.58%;top:56.25%}.a-b1{left:85.42%;top:56.25%}.a-dh{left:15.62%;top:79.00%}.a-c{left:50.00%;top:79.00%}}
 .pos{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;align-self:start}
-.pos h4{margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline;font:700 20px "Barlow Condensed",sans-serif;color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:4px}
+.pos h4{margin:0 0 6px;display:flex;gap:8px;justify-content:space-between;align-items:baseline;font:700 20px "Barlow Condensed",sans-serif;color:var(--gold);border-bottom:1px solid var(--line);padding-bottom:4px}
 .pos h4 small{font:500 13px "Barlow",sans-serif;color:var(--dim)}
 .pos ol{list-style:none;margin:0;padding:0}
 .pos li{display:grid;grid-template-columns:2.1em minmax(0,1fr) auto;gap:6px;align-items:baseline;padding:3px 6px;margin:0 -6px;border-radius:5px;cursor:pointer;user-select:none;font-size:15px;line-height:1.35}
@@ -142,7 +143,7 @@ tr.sel .gone{border-color:#000;color:#000}
     <div class="tabs" role="tablist" id="tabs"></div>
     <div class="txc" id="txc" hidden>
       <div class="chips" id="txf"></div>
-      <label class="dd" for="txMonth"><span>Month</span><select id="txMonth"></select></label>
+      <label class="dd" for="txMonth"><span>Timeframe</span><select id="txMonth"></select></label>
       <label class="dd" for="txPlayer"><span>Player</span><select id="txPlayer"></select></label>
     </div>
   </div>
@@ -170,7 +171,7 @@ const POSORD=["C","1B","2B","3B","SS","LF","CF","RF","DH","P"];
 
 const VIEWS=[{id:"depth",label:"Depth chart"},{id:"r40",label:"40-man roster"},{id:"active",label:"Active roster"},{id:"tx",label:"Transactions"}];
 const TXF=[{id:"all",label:"All"},{id:"trade",label:"Trades",test:t=>t==="Trade"||t.includes("Waivers")},{id:"sign",label:"Signings",test:t=>t.startsWith("Signed")||t==="Selected"},{id:"move",label:"Roster moves",test:t=>!(t==="Trade"||t.includes("Waivers")||t.startsWith("Signed")||t==="Selected")}];
-const st={view:"depth",txf:"all",txMonth:"last30",txPlayer:"",sel:new Set(),anchor:null};
+const st={view:"depth",txf:"all",txMonth:"last15",txPlayer:"",sel:new Set(),anchor:null};
 
 document.getElementById("tabs").innerHTML=VIEWS.map(v=>`<button class="tab" role="tab" id="tab-${v.id}" data-v="${v.id}">${v.label}</button>`).join("");
 document.getElementById("txf").innerHTML=TXF.map(f=>`<button class="tab" data-f="${f.id}">${f.label}</button>`).join("");
@@ -178,23 +179,26 @@ const TXS=TX.map(([d,t,p,x])=>({d,t,x,p:p==="*"?[]:p.split(";")})).sort((a,b)=>b
 const addDays=(k,n)=>{const d=new Date(k+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const fmon=new Intl.DateTimeFormat("en-US",{month:"long",year:"numeric",timeZone:"UTC"});
 const months=[...new Set(TXS.map(r=>r.d.slice(0,7)))].sort().reverse();
-document.getElementById("txMonth").innerHTML=`<option value="last30">Last 30 days</option>`+months.map(m=>`<option value="${m}">${fmon.format(new Date(m+"-15T12:00:00Z"))}</option>`).join("")+`<option value="all">All of 2026</option>`;
+document.getElementById("txMonth").innerHTML=`<option value="last15">Last 15 days</option>`+months.map(m=>`<option value="${m}">${fmon.format(new Date(m+"-15T12:00:00Z"))}</option>`).join("")+`<option value="all">All of 2026</option>`;
 const lastName=n=>{const p=n.replace(/ (Jr\.|Sr\.|II|III|IV)$/,"").split(" ");return p[p.length-1]};
-const players={};TXS.forEach(r=>r.p.forEach(n=>players[n]=(players[n]||0)+1));
-const pnames=Object.keys(players).sort((a,b)=>lastName(a).localeCompare(lastName(b))||a.localeCompare(b));
-document.getElementById("txPlayer").innerHTML=`<option value="">All players (${pnames.length})</option>`+pnames.map(n=>`<option value="${esc(n)}">${esc(n)} (${players[n]})</option>`).join("");
+// player dropdown lists only the players in the moves the current timeframe and type show
+function fillPlayers(){
+  const players={};txList(true).forEach(r=>r.p.forEach(n=>players[n]=(players[n]||0)+1));
+  const pnames=Object.keys(players).sort((a,b)=>lastName(a).localeCompare(lastName(b))||a.localeCompare(b));
+  if(st.txPlayer&&!players[st.txPlayer])st.txPlayer="";
+  document.getElementById("txPlayer").innerHTML=`<option value="">All players (${pnames.length})</option>`+pnames.map(n=>`<option value="${esc(n)}">${esc(n)} (${players[n]})</option>`).join("");
+}
 
 // ---------- depth chart
 function depthCard(pos,label,area,list){
-  return `<section class="pos" style="grid-area:${area}"><h4>${label}<small>${pos}</small></h4><ol>${list.map(n=>{const p=P40[n]||{};
+  return `<section class="pos a-${area}" style="grid-area:${area}"><h4>${label}<small>${pos}</small></h4><ol>${list.map(n=>{const p=P40[n]||{};
     return `<li data-id="${esc(n)}"><span class="n">${esc(p.num||"")}</span><span class="nm">${esc(n)}</span><span class="bt">${p.b?esc(p.b+"/"+p.t):""}</span></li>`}).join("")}</ol></section>`;
 }
 function depthView(){
   const by={};DEPTH.forEach(([p,n])=>(by[p]=by[p]||[]).push(n));
   const F=[["C","Catcher","c"],["1B","First base","b1"],["2B","Second base","b2"],["3B","Third base","b3"],["SS","Shortstop","ss"],["LF","Left field","lf"],["CF","Center field","cf"],["RF","Right field","rf"],["DH","Designated hitter","dh"]];
-  const diamond=`<svg viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#997E3B" stroke-opacity=".28" stroke-width="2">
-    <path d="M500 590 L760 360 L500 150 L240 360 Z"/><path d="M500 590 L40 120 M500 590 L960 120"/><path d="M40 120 Q500 -90 960 120"/>
-    <circle cx="500" cy="380" r="26"/></g></svg>`;
+  // generic field (330 down the lines, 400 to center, 90-ft bases), fair territory only, squashed vertically like a lower camera angle
+  const diamond=`<svg viewBox="-240 -345 480 400" aria-hidden="true"><g fill="none" stroke="#997E3B" stroke-width="1.5" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" stroke-opacity=".55" d="M0.0 0.0 -233.3 -198.3 -226.9 -214.2 -218.6 -229.5 -208.8 -244.3 -197.4 -258.3 -184.4 -271.5 -170.2 -283.9 -154.6 -295.1 -137.9 -305.3 -120.1 -314.3 -101.5 -322.0 -82.1 -328.4 -62.1 -333.5 -41.7 -337.1 -20.9 -339.3 0.0 -340.0 20.9 -339.3 41.7 -337.1 62.1 -333.5 82.1 -328.4 101.5 -322.0 120.1 -314.3 137.9 -305.3 154.6 -295.1 170.2 -283.9 184.4 -271.5 197.4 -258.3 208.8 -244.3 218.6 -229.5 226.9 -214.2 233.3 -198.3Z"/><path vector-effect="non-scaling-stroke" stroke-opacity=".35" d="M-121.8 -103.7 -119.0 -110.1 -115.8 -116.3 -112.1 -122.4 -108.0 -128.2 -103.5 -133.8 -98.5 -139.2 -93.2 -144.3 -87.5 -149.1 -81.5 -153.6 -75.1 -157.8 -68.5 -161.6 -61.5 -165.1 -54.4 -168.1 -47.0 -170.8 -39.5 -173.1 -31.8 -175.0 -23.9 -176.5 -16.0 -177.6 -8.0 -178.2 0.0 -178.4 8.0 -178.2 16.0 -177.6 23.9 -176.5 31.8 -175.0 39.5 -173.1 47.0 -170.8 54.4 -168.1 61.5 -165.1 68.5 -161.6 75.1 -157.8 81.5 -153.6 87.5 -149.1 93.2 -144.3 98.5 -139.2 103.5 -133.8 108.0 -128.2 112.1 -122.4 115.8 -116.3 119.0 -110.1 121.8 -103.7"/><path vector-effect="non-scaling-stroke" stroke-opacity=".55" d="M0.0 -0.0 85.9 -73.0 0.0 -146.1 -85.9 -73.0Z"/><ellipse vector-effect="non-scaling-stroke" stroke-opacity=".45" cx="0.0" cy="-69.4" rx="12.2" ry="10.3"/><ellipse vector-effect="non-scaling-stroke" stroke-opacity=".45" cx="0.0" cy="-0.0" rx="17.6" ry="14.9"/></g></svg>`;
   return `<h3 class="grp">Position players<small>Team's listed order; first name is the starter</small></h3>
     <div class="field">${diamond}${F.map(([p,l,a])=>depthCard(p,l,a,by[p]||[])).join("")}</div>
     <h3 class="grp">Pitchers</h3>
@@ -217,74 +221,41 @@ function activeView(){
   const cols=`<th class="n">#</th><th>Name</th><th>Pos</th><th>B/T</th><th class="n">Age</th>`;
   return grouped(list,cols,p=>{const q=P40[p.name];return `<tr data-id="${esc(p.name)}"><td class="n">${esc(p.num||"—")}</td><td class="nm">${esc(p.name)}${q?"":`<span class="gone">No longer on 40-man</span>`}</td><td>${esc(p.pos)}</td><td>${esc(p.b+"/"+p.t)}</td><td class="n">${q?age(q.dob):""}</td></tr>`});
 }
-function txList(){
+function txList(anyPlayer){
   const f=TXF.find(x=>x.id===st.txf);
-  return TXS.filter(r=>(!f.test||f.test(r.t))&&(!st.txPlayer||r.p.includes(st.txPlayer))&&
-    (st.txMonth==="all"||(st.txMonth==="last30"?r.d>=addDays(TODAY,-29):r.d.startsWith(st.txMonth))));
-}
-// ---------- plain-English summary of the last two weeks
-function lately(){
-  const from=addDays(TODAY,-13),L=TXS.filter(r=>r.d>=from).slice().reverse();
-  const md=d=>new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(d+"T12:00:00Z"));
-  const join=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+(a.length>2?",":"")+" and "+a[a.length-1];
-  if(!L.length){const last=TXS[0];return `<p>It's been quiet. The Pirates haven't made a transaction in the last two weeks${last?`; the most recent was on ${md(last.d)}`:""}.</p>`}
-  const out=[],used=new Set();
-  const trades=L.filter(r=>r.t==="Trade");
-  trades.forEach(r=>{used.add(r);let m;
-    if(m=r.x.match(/^Pittsburgh Pirates traded (.+?) to (.+?)(?: for (.+?))?\.$/))out.push(`On ${md(r.d)} they traded ${m[1]} to the ${m[2]}${m[3]?` for ${m[3]}`:""}.`);
-    else if(m=r.x.match(/^(.+?) traded (.+?) to Pittsburgh Pirates(?: for (.+?))?\.$/))out.push(`On ${md(r.d)} they acquired ${m[2]} from the ${m[1]}${m[3]?` for ${m[3]}`:""}.`);
-    else out.push(`${md(r.d)}: ${r.x}`)});
-  const fa=L.filter(r=>/signed free agent/.test(r.x));
-  const big=fa.filter(r=>!/minor league/.test(r.x)),minor=fa.filter(r=>/minor league/.test(r.x));
-  const who=r=>(r.x.match(/free agent (.+?)(?: to a minor league contract.*|\.)$/)||[,r.p[0]])[1];
-  if(big.length)out.push(`They signed ${join(big.map(r=>`${who(r)} (${md(r.d)})`))} ${big.length>1?"to major league deals":"to a major league deal"}.`);
-  if(minor.length)out.push(`${big.length?"They also added":"They added"} ${minor.length===1?who(minor[0])+" on a minor league deal":minor.length+" players on minor league deals ("+join(minor.map(who))+")"}.`);
-  fa.forEach(r=>used.add(r));
-  const sel=L.filter(r=>r.t==="Selected");sel.forEach(r=>used.add(r));
-  if(sel.length)out.push(`${join(sel.map(r=>(r.x.match(/contract of (.+?) from/)||[,r.p[0]])[1]))} ${sel.length>1?"were":"was"} added to the 40-man roster.`);
-  const dfa=L.filter(r=>r.t==="Designated for Assignment");dfa.forEach(r=>used.add(r));
-  if(dfa.length)out.push(`${join(dfa.map(r=>(r.x.match(/designated (.+?) for assignment/)||[,r.p[0]])[1]))} ${dfa.length>1?"were":"was"} designated for assignment.`);
-  const left=L.filter(r=>r.t==="Declared Free Agency"||(r.t==="Claimed Off Waivers"&&!/^Pittsburgh/.test(r.x)));left.forEach(r=>used.add(r));
-  if(left.length)out.push(`Departures: ${join(left.map(r=>r.t==="Declared Free Agency"?`${r.p[0]} elected free agency`:`${r.p[0]} was claimed by the ${r.x.split(" claimed")[0]}`))}.`);
-  const claimsIn=L.filter(r=>r.t==="Claimed Off Waivers"&&/^Pittsburgh/.test(r.x));claimsIn.forEach(r=>used.add(r));
-  if(claimsIn.length)out.push(`They claimed ${join(claimsIn.map(r=>(r.x.match(/claimed (.+?) off waivers from (.+?)\./)||[]).slice(1).join(" from the ")))} off waivers.`);
-  const rest=L.filter(r=>!used.has(r));
-  if(rest.length)out.push(`Plus ${rest.length} smaller roster move${rest.length>1?"s":""} (${join([...new Set(rest.map(r=>r.t.toLowerCase().replace("status change","activations and IL moves")))])}).`);
-  const span=`${md(from)} – ${md(TODAY)}`;
-  return `<p>${out.join(" ")}</p><small>${L.length} transaction${L.length>1?"s":""}, ${span}. Written automatically from the transaction log.</small>`;
+  return TXS.filter(r=>(!f.test||f.test(r.t))&&(anyPlayer||!st.txPlayer||r.p.includes(st.txPlayer))&&
+    (st.txMonth==="all"||(st.txMonth==="last15"?r.d>=addDays(TODAY,-14):r.d.startsWith(st.txMonth))));
 }
 function txView(){
   const list=txList();
-  const sum=`<h3 class="grp">Lately<small>The last two weeks in plain English</small></h3><div class="lately">${lately()}</div>`;
-  const label=st.txMonth==="all"?"All of 2026":st.txMonth==="last30"?"Last 30 days":fmon.format(new Date(st.txMonth+"-15T12:00:00Z"));
-  const head=`<h3 class="grp">Transaction log<small>${esc(label)}${st.txPlayer?" · "+esc(st.txPlayer):""} · ${list.length} move${list.length===1?"":"s"}</small></h3>`;
-  if(!list.length)return sum+head+`<div class="empty">No transactions match these filters.${st.txMonth!=="all"?` <button class="txlink" id="txAll">Show all of 2026</button>`:""}</div>`;
-  return sum+head+`<ul class="tx">${list.map(r=>`<li><span class="d">${fshort.format(new Date(r.d+"T12:00:00Z"))}</span><span class="t">${esc(r.t)}</span><span class="x">${esc(r.x)}</span></li>`).join("")}</ul>`;
+  if(!list.length)return `<div class="empty">No transactions match these filters.${st.txMonth!=="all"?` <button class="txlink" id="txAll">Show all of 2026</button>`:""}</div>`;
+  return `<ul class="tx">${list.map(r=>`<li><span class="d">${fshort.format(new Date(r.d+"T12:00:00Z"))}</span><span class="t">${esc(r.t)}</span><span class="x">${esc(r.x)}</span></li>`).join("")}</ul>`;
 }
 const NOTES={
   depth:"Click a name to highlight that player everywhere he appears on the chart; Ctrl-click adds more. Numbers and bats/throws come from the 40-man roster. The API lists the bullpen in one group, without a separate closer slot.",
   r40:"Click a row to highlight it. Drag, Ctrl-click and Shift-click work like the stats pages; Esc clears. Ages as of today.",
   active:"The 26-man active roster doesn't exist in the offseason, so this is the last active roster of 2026 (28 players for the September roster rules). It resets for Opening Day. Players tagged in red have since left the 40-man.",
-  tx:"Every Pirates transaction in 2026, newest first, including minor league deals. Identical repeat entries are shown once, and the team-wide number changes for Jackie Robinson Day and Roberto Clemente Day are each shown as a single line. Picking a player switches the month to All of 2026."};
+  tx:"Every Pirates transaction in 2026, newest first, including minor league deals. Identical repeat entries are shown once, and the team-wide number changes for Jackie Robinson Day and Roberto Clemente Day are each shown as a single line. The player list shows only players with moves in the timeframe and type you picked."};
 
 function render(){
   VIEWS.forEach(v=>document.getElementById("tab-"+v.id).setAttribute("aria-selected",v.id===st.view));
   document.getElementById("txc").hidden=st.view!=="tx";const txf=document.getElementById("txf");
-  document.getElementById("txMonth").value=st.txMonth;document.getElementById("txPlayer").value=st.txPlayer;
+  fillPlayers();document.getElementById("txMonth").value=st.txMonth;document.getElementById("txPlayer").value=st.txPlayer;
   txf.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===st.txf));
   const sum=document.getElementById("sum"),view=document.getElementById("view");
   const pit=R40.filter(r=>r[2]==="P").length;
   if(st.view==="depth"){sum.innerHTML=`<h2>Depth chart</h2><span><b>${R40.length}</b> on the 40-man · <b>${R40.length-pit}</b> position players, <b>${pit}</b> pitchers</span>`;view.innerHTML=depthView()}
   if(st.view==="r40"){sum.innerHTML=`<h2>40-man roster</h2><span><b>${R40.length}</b> of 40 spots filled · <b>${R40.length-pit}</b> position players, <b>${pit}</b> pitchers</span>`;view.innerHTML=r40View()}
   if(st.view==="active"){const gone=ACT.filter(r=>!P40[r[1]]).length;sum.innerHTML=`<h2>Active roster</h2><span>Final 2026 active roster, Sep 27 · <b>${ACT.length}</b> players</span>${gone?`<span><b>${gone}</b> since departed</span>`:""}`;view.innerHTML=activeView()}
-  if(st.view==="tx"){sum.innerHTML=`<h2>Transactions</h2><span><b>${TXS.length}</b> moves in 2026</span>`;view.innerHTML=txView()}
+  if(st.view==="tx"){const n=txList().length,label=st.txMonth==="all"?"All of 2026":st.txMonth==="last15"?"Last 15 days":fmon.format(new Date(st.txMonth+"-15T12:00:00Z"));
+    sum.innerHTML=`<h2>Transactions</h2><span><b>${TXS.length}</b> moves in 2026</span><span>${esc(label)}${st.txPlayer?" · "+esc(st.txPlayer):""} · <b>${n}</b> move${n===1?"":"s"}</span>`;view.innerHTML=txView()}
   document.getElementById("note").textContent=NOTES[st.view]+" Data from the MLB Stats API (statsapi.mlb.com), pulled Dec 1, 2026.";
   paintSel();
 }
 document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;st.view=b.dataset.v;st.anchor=null;render()});
 document.getElementById("txf").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;st.txf=b.dataset.f;render()});
 document.getElementById("txMonth").addEventListener("change",e=>{st.txMonth=e.target.value;render()});
-document.getElementById("txPlayer").addEventListener("change",e=>{st.txPlayer=e.target.value;if(st.txPlayer)st.txMonth="all";render()});
+document.getElementById("txPlayer").addEventListener("change",e=>{st.txPlayer=e.target.value;render()});
 document.getElementById("view").addEventListener("click",e=>{if(e.target.id==="txAll"){st.txMonth="all";render()}});
 
 // ---------- highlighting (shared across views, keyed by player name)
