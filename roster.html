@@ -27,6 +27,7 @@ button,select{font:inherit;color:inherit}
 h1{font:700 clamp(26px,3.4vw,36px)/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:-.01em}
 h1 b{color:var(--gold)}
 .asof{margin-left:auto;color:var(--dim);font-size:14px;text-align:right;white-space:nowrap}
+.logo{height:56px;width:auto;flex:none;margin:-4px 0 -4px 8px}
 main{max-width:1400px;margin:0 auto;padding:18px max(2vw,16px) 40px}
 .ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
 .tabs,.chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -110,6 +111,7 @@ tr.sel .gone{border-color:#000;color:#000}
 .drawer hr{border:0;border-top:1px solid var(--line);margin:8px 20px}
 @media(max-width:1000px){.field{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"lf cf rf" "b3 ss b2" "dh c b1"}.field>svg{display:none}}
 @media(max-width:640px){.field{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"c b1" "b2 b3" "ss lf" "cf rf" "dh .";padding:12px;gap:10px}.pitch{grid-template-columns:minmax(0,1fr)}.tx li{grid-template-columns:minmax(0,1fr) auto}.tx .x{grid-column:1/-1}.asof{display:none}table{font-size:14px}th,td{padding:6px 7px}}
+@media(max-width:640px){.logo{margin-left:auto;height:48px}}
 @media(max-width:520px){.field{grid-template-columns:minmax(0,1fr);grid-template-areas:"c" "b1" "b2" "b3" "ss" "lf" "cf" "rf" "dh"}}
 @media(prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
 </style>
@@ -120,6 +122,7 @@ tr.sel .gone{border-color:#000;color:#000}
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><span></span></button>
     <h1><b>Pirates</b> Roster</h1>
     <div class="asof">As of Tue, Dec 1, 2026</div>
+    <img class="logo" src="Images/small%20logo.png" alt="Bridge to Buctober logo">
   </div>
 </header>
 

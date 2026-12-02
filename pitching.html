@@ -27,6 +27,7 @@ button,select{font:inherit;color:inherit}
 h1{font:700 clamp(26px,3.4vw,36px)/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:-.01em}
 h1 b{color:var(--gold)}
 .asof{margin-left:auto;color:var(--dim);font-size:14px;text-align:right;white-space:nowrap}
+.logo{height:56px;width:auto;flex:none;margin:-4px 0 -4px 8px}
 main{max-width:1400px;margin:0 auto;padding:18px max(2vw,16px) 40px}
 .ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:6px}
 .tabs,.seg{display:flex;flex-wrap:wrap;gap:6px}
@@ -82,6 +83,7 @@ tfoot td:first-child{color:var(--gold)}
 .drawer a.soon em{font-style:normal;font-size:13px}
 .drawer hr{border:0;border-top:1px solid var(--line);margin:8px 20px}
 @media(max-width:600px){.asof{display:none}table{font-size:14px}th,td{padding:6px 7px}h1{font-size:26px}}
+@media(max-width:600px){.logo{margin-left:auto;height:48px}}
 @media(prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
 </style>
 </head>
@@ -91,6 +93,7 @@ tfoot td:first-child{color:var(--gold)}
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><span></span></button>
     <h1><b>Pirates</b> Pitching</h1>
     <div class="asof">Through Sep 27, 2026 · final day of regular season</div>
+    <img class="logo" src="Images/small%20logo.png" alt="Bridge to Buctober logo">
   </div>
 </header>
 
