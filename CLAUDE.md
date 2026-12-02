@@ -78,7 +78,7 @@ Each page is a single self-contained HTML file with inline CSS and JS. The data 
   - Rotation and Bullpen cards go below the field.
   - The diamond collapses to a grid, then a single column, on smaller screens.
 - **40-man roster:** grouped Catchers / Infielders / Outfielders / Pitchers; columns #, Name, Pos, B/T, Ht, Wt, Age, Born, MLB debut.
-- **Active roster:** in the offseason this shows the final active roster of the season. Players no longer on the 40-man get a red tag.
+- **Active roster:** shows the API's current active roster (owner's choice, Dec 2, 2026). In the offseason the API lists the whole 40-man as active, so this tab matches the 40-man tab until Opening Day. The red tag code is kept for any player not on the 40-man.
 - **Transactions:**
   - One log only. A plain-English "Lately" summary was tried and removed (the owner found it hard to read).
   - **Filters:** type chips (All | Trades | Signings | Roster moves), a **Timeframe** dropdown (Last 15 days (default), each month of the season newest first, All of the year), and a player dropdown.
@@ -117,7 +117,7 @@ The Pirates' `teamId` is **134**. The NL's `leagueId` is **104**. Opponents used
 - **Postponed games** show up as their own entries with the makeup game listed separately; don't number them as games.
 - **Rosters change shape by season.**
   - The depth chart lists the bullpen under position `P` and the rotation under `SP`; there is no separate closer slot.
-  - In the offseason the active roster is the last one from the season, and it can include departed players.
+  - In the offseason, `rosterType=active` with no date returns the full 40-man (40 players on Dec 2, 2026). With `&date=` set to a day in late September it returns the final season roster, which can include players who have since left.
 - **Transactions need cleanup.** The feed includes many minor-league moves, exact duplicates (same text, different ids), and about 30 identical number-change rows on jersey days. Busy months (February, July) have 80–175 entries.
 - **Check totals after any pull.**
   - Pitcher W and L should equal the team's record.
