@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pirates Pitching Stats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work: same press-box stat sheet as the hitting page
+   IDEA   the pitching side of the stat sheet: dense ruled columns, one gold rule
+   PICTURE the table itself, open at the top under a modest title
+   COLOUR #333 ground, #DDD ink, gold #997E3B accents, red #AB1E2E only for column leaders
+   TYPE   Barlow Condensed titles, Barlow Semi Condensed numbers, Barlow text
+   LAYOUT bar + split tabs + role/IP filters, standard table, advanced table; sideways scroll with sticky names on phones */
+:root{color-scheme:dark;--bg:#333333;--ink:#DDDDDD;--gold:#997E3B;--red:#AB1E2E;--line:#454545;--row:#383838;--dim:#9a9a9a;--bar:#2b2b2b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Barlow",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:2px solid var(--gold)}
+.topin{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px max(2vw,16px)}
+.menu-btn{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;display:grid;place-items:center;cursor:pointer;flex:none}
+.menu-btn:hover,.menu-btn:focus-visible{border-color:var(--gold);outline:none}
+.menu-btn span{display:block;width:18px;height:2px;background:var(--ink);box-shadow:0 -6px var(--ink),0 6px var(--ink)}
+h1{font:700 clamp(26px,3.4vw,36px)/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:-.01em}
+h1 b{color:var(--gold)}
+.asof{margin-left:auto;color:var(--dim);font-size:14px;text-align:right;white-space:nowrap}
+main{max-width:1400px;margin:0 auto;padding:18px max(2vw,16px) 40px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:6px}
+.tabs,.seg{display:flex;flex-wrap:wrap;gap:6px}
+.tab{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font:600 16px "Barlow Semi Condensed",sans-serif}
+.tab:hover{border-color:var(--gold)}
+.tab:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tab[aria-selected=true],.tab[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#000}
+.seg .tab{padding:0 13px;font-size:15px}
+.minpa{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:15px}
+.minpa select{font:16px "Barlow",sans-serif;background:var(--bar);border:1px solid var(--line);border-radius:8px;height:44px;padding:0 10px}
+.range{color:var(--dim);font-size:15px;margin:4px 0 18px}
+.range strong{color:var(--ink);font-weight:500}
+.selbar{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:var(--dim)}
+.selbar button{border:1px solid var(--line);background:transparent;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:14px}
+.selbar button:hover{border-color:var(--gold)}
+.selbar button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#000}
+.selbar .shown{color:var(--ink)}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 10px;display:flex;align-items:baseline;gap:12px}
+h2 small{font:400 14px "Barlow",sans-serif;color:var(--dim)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:separate;border-spacing:0;width:100%;font:15px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--bar);font-weight:600;cursor:pointer;user-select:none;border-bottom:2px solid var(--gold)}
+th:hover,th.on{color:var(--gold)}
+th.on::after{content:"";display:inline-block;margin-left:4px;border:4px solid transparent;border-top-color:var(--gold);transform:translateY(2px)}
+th.on.asc::after{border-top-color:transparent;border-bottom-color:var(--gold);transform:translateY(-2px)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1}
+th:first-child{z-index:3}
+th.pos,td.pos{text-align:left;color:var(--dim)}
+tbody tr{cursor:pointer;user-select:none}
+tbody tr td{background:var(--bg)}
+tbody tr:nth-child(even) td{background:var(--row)}
+tbody tr:hover td{background:#3e3e3e}
+td:first-child{font-family:"Barlow",sans-serif;font-weight:500;border-right:1px solid var(--line)}
+tbody tr.sel td{background:var(--gold);color:#000;border-bottom-color:#7d6630}
+tbody tr.sel td.pos{color:#000}
+td.lead{box-shadow:inset 0 -2px var(--red)}
+tbody tr.sel td.lead{box-shadow:inset 0 -2px #000}
+tfoot td{background:var(--bar);font-weight:600;border-bottom:0;border-top:2px solid var(--line)}
+tfoot td:first-child{color:var(--gold)}
+.empty{padding:28px;text-align:center;color:var(--dim)}
+.note{color:var(--dim);font-size:13px;margin-top:22px;line-height:1.5}
+.note i{display:inline-block;width:14px;height:2px;background:var(--red);vertical-align:middle;margin-right:6px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--bar);border-right:2px solid var(--gold);transform:translateX(-102%);transition:transform .22s ease;z-index:31;padding:18px 0}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .drawer{transform:none}
+.drawer h3{font:700 22px "Barlow Condensed",sans-serif;margin:0 20px 12px;color:var(--gold)}
+.drawer a{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 20px;color:var(--ink);text-decoration:none;border-left:3px solid transparent}
+.drawer a:hover,.drawer a:focus-visible{background:#353535;outline:none}
+.drawer a[aria-current]{border-left-color:var(--gold);color:var(--gold);font-weight:600}
+.drawer a.soon{color:var(--dim)}
+.drawer a.soon em{font-style:normal;font-size:13px}
+.drawer hr{border:0;border-top:1px solid var(--line);margin:8px 20px}
+@media(max-width:600px){.asof{display:none}table{font-size:14px}th,td{padding:6px 7px}h1{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><span></span></button>
+    <h1><b>Pirates</b> Pitching</h1>
+    <div class="asof">Through Sep 27, 2026 · final day of regular season</div>
+  </div>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" aria-label="Views">
+  <h3>Pirates Stats</h3>
+  <a href="hitting.html">Hitting stats</a>
+  <a href="#" aria-current="page">Pitching stats</a>
+  <a href="#" class="soon">Hitting splits <em>Soon</em></a>
+  <a href="#" class="soon">Pitching splits <em>Soon</em></a>
+  <hr>
+  <a href="roster.html">Roster</a>
+  <a href="schedule.html">Schedule</a>
+  <a href="standings.html">Standings</a>
+  <hr>
+  <a href="#" class="soon">About <em>Soon</em></a>
+</nav>
+
+<main>
+  <div class="ctrl">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="seg" id="role" aria-label="Role">
+      <button class="tab" data-r="all">All</button><button class="tab" data-r="SP">Starters</button><button class="tab" data-r="RP">Relievers</button>
+    </div>
+    <label class="minpa" for="minip">Min IP
+      <select id="minip"><option value="0">Any</option><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select>
+    </label>
+  </div>
+  <div class="range" id="range"></div>
+  <div class="selbar" id="selbar"></div>
+
+  <h2>Standard <small>Click a column to sort</small></h2>
+  <div class="scroll"><table id="std"></table></div>
+
+  <h2>Advanced <small>Rates, FIP and batted-ball mix</small></h2>
+  <div class="scroll"><table id="adv"></table></div>
+
+  <p class="note">
+    Click a row to highlight it. Drag across rows to highlight several, Ctrl-click to add or remove one, Shift-click to highlight everything from the last row you picked. Esc clears. Sorting a column shows the best values first (lowest ERA, highest K%), and a second click flips it.<br>
+    <i></i>Team leader in that column (pitchers with at least 20% of the most innings shown).<br>
+    IR = inherited runners (on base when he entered), IRS = how many of them scored, IRS% = IRS ÷ IR, lower is better. These three columns appear in Advanced when Relievers is selected.<br>
+    Role: SP if at least half of a pitcher's games in that span were starts, otherwise RP. Position players who pitched are listed as POS.<br>
+    Data from the MLB Stats API (statsapi.mlb.com), pulled Dec 1, 2026. Last 15 games = the team's final 15 games, Sep 11–27. FIP uses a 3.10 constant and BABIP ignores sacrifices, so both can differ a little from FanGraphs or Savant.
+  </p>
+</main>
+
+<script>
+{
+const F="name,G,GS,W,L,SV,HLD,BS,IP,H,R,ER,HR,BB,IBB,SO,HBP,BF,NP,STR,GO,AO,WP".split(",");
+const RAW={"season": "Rafael Flores Jr.,1,0,0,0,0,0,0,1.0,2,0,0,0,0,0,0,0,5,8,7,1,2,0\nChris Devenski,3,0,0,0,0,0,0,2.1,5,2,2,1,0,0,3,0,12,39,28,2,2,0\nHunter Stratton,2,0,0,0,0,0,0,2.1,5,2,2,0,0,0,2,0,12,44,32,4,1,0\nTyler Callihan,4,0,0,0,0,0,0,3.0,3,0,0,0,3,0,1,0,15,53,26,2,6,0\nNoah Murdock,3,0,0,0,0,0,0,3.1,3,0,0,0,3,0,4,0,15,64,38,3,2,1\nRon Marinaccio,4,0,0,0,0,0,0,5.1,5,4,4,1,2,0,4,2,25,97,60,2,10,2\nJosé Urquidy,5,0,0,1,1,0,0,6.1,15,10,6,1,2,0,6,0,36,131,95,7,6,0\nCam Sanders,9,0,0,0,0,0,0,9.1,9,9,9,1,10,0,13,1,48,217,129,7,8,1\nKirby Yates,15,1,2,0,0,1,0,15.0,14,3,3,1,5,0,13,0,60,254,161,7,21,0\nBrandan Bidois,15,0,0,0,0,0,0,15.2,19,16,11,5,12,0,20,1,80,325,206,8,20,3\nLuke Weaver,18,0,2,0,0,9,2,16.1,17,9,9,2,5,0,20,1,69,264,176,8,18,0\nBrandon Eisert,15,0,1,2,0,1,0,16.2,17,9,9,0,6,0,17,1,72,278,169,15,16,0\nHunter Barco,7,0,0,1,0,1,1,17.2,21,17,15,4,13,0,14,2,87,351,199,18,19,1\nAntwone Kelly,8,0,0,0,0,0,0,18.2,19,10,10,4,8,0,14,1,81,293,197,26,13,0\nCamilo Doval,20,0,0,1,0,4,1,19.0,19,9,8,1,14,1,23,1,88,332,202,13,18,1\nKhristian Curtis,6,0,2,0,0,0,0,21.0,15,11,11,1,12,0,13,1,87,349,210,15,31,3\nJustin Lawrence,23,0,0,2,0,2,1,22.0,22,20,13,4,12,1,25,4,106,391,244,25,18,1\nLake Bachar,15,8,1,2,0,1,0,28.0,18,8,8,4,15,1,32,1,116,487,288,22,28,3\nIsaac Mattson,38,0,0,0,0,8,2,38.2,44,23,23,3,18,0,37,1,176,728,472,23,54,1\nDennis Santana,44,0,2,5,2,5,2,41.2,42,30,28,8,21,2,37,2,186,706,452,28,56,1\nWilber Dotel,22,2,1,5,0,3,1,42.1,42,24,21,3,16,1,41,0,182,706,456,43,40,2\nEvan Sisk,41,0,1,0,0,6,3,44.2,36,15,15,2,25,0,50,9,197,833,484,39,38,1\nGregory Soto,69,0,6,5,16,13,6,67.0,49,31,27,5,29,2,79,7,285,1153,716,59,61,8\nMason Montgomery,70,5,6,4,18,9,3,68.2,45,23,22,6,26,2,105,1,278,1169,770,62,39,2\nYohan Ramírez,66,1,7,4,2,9,2,85.0,57,32,27,4,44,9,102,14,362,1411,890,82,63,8\nJared Jones,21,21,5,6,0,0,0,101.2,79,43,42,12,31,0,123,3,415,1634,1055,68,111,3\nMitch Keller,22,22,6,8,0,0,0,115.2,117,73,68,15,42,0,89,8,503,1887,1200,112,135,4\nCarmen Mlodzinski,37,12,8,7,2,7,2,123.0,125,62,54,10,44,1,97,4,537,2080,1316,128,138,0\nBubba Chandler,31,30,8,10,0,0,0,154.0,136,89,77,15,80,1,140,7,674,2686,1682,133,177,4\nBraxton Ashcraft,28,28,14,6,0,0,0,165.1,145,73,67,22,35,0,173,7,667,2413,1684,169,138,2\nPaul Skenes,32,32,10,11,0,0,0,174.1,146,82,74,20,49,0,200,11,712,2890,1864,136,169,2\n", "week": "Lake Bachar,2,1,1,0,0,0,0,3.1,1,0,0,0,1,0,6,0,13,59,37,2,3,1\nJared Jones,2,2,1,0,0,0,0,11.0,2,0,0,0,0,0,14,1,35,141,99,6,12,0\nYohan Ramírez,2,0,0,0,0,0,0,2.0,1,0,0,0,1,0,3,2,10,42,26,1,2,0\nEvan Sisk,2,0,0,0,0,1,0,2.0,3,0,0,0,2,0,2,0,11,42,25,3,1,0\nGregory Soto,3,0,0,0,1,1,0,2.2,2,0,0,0,1,0,3,0,11,47,27,3,2,0\nLuke Weaver,3,0,1,0,0,2,0,2.1,1,0,0,0,1,0,5,0,8,34,23,1,0,0\nKirby Yates,2,1,0,0,0,0,0,2.2,3,0,0,0,2,0,2,0,9,42,26,3,1,0\nPaul Skenes,1,1,0,0,0,0,0,6.1,3,1,1,1,2,0,8,0,23,96,60,6,4,0\nWilber Dotel,1,0,0,0,0,0,0,3.0,4,2,1,1,1,0,2,0,15,47,28,4,4,1\nCarmen Mlodzinski,1,0,0,0,0,1,0,2.1,1,1,1,0,2,0,5,1,12,49,27,3,0,0\nAntwone Kelly,2,0,0,0,0,0,0,4.1,3,2,2,2,2,0,5,1,18,63,38,5,2,0\nKhristian Curtis,1,0,0,0,0,0,0,3.2,5,2,2,0,1,0,3,0,16,71,45,0,7,2\nMason Montgomery,3,0,0,1,2,0,1,2.2,3,3,3,1,0,0,6,0,11,51,31,2,0,0\nBubba Chandler,1,1,0,1,0,0,0,2.2,4,6,4,0,4,0,2,0,17,77,42,2,5,0\nBrandon Eisert,2,0,0,1,0,0,0,1.2,3,3,3,0,1,0,1,0,9,35,17,1,3,0\n", "g15": "Yohan Ramírez,6,0,1,0,0,0,0,7.0,2,0,0,0,1,0,11,2,26,113,74,7,3,1\nEvan Sisk,2,0,0,0,0,1,0,2.0,3,0,0,0,2,0,2,0,11,42,25,3,1,0\nKirby Yates,2,1,0,0,0,0,0,2.2,3,0,0,0,0,0,2,0,9,42,26,3,1,0\nJared Jones,3,3,1,0,0,0,0,16.0,9,3,3,0,1,0,23,1,58,232,160,8,16,0\nLake Bachar,5,3,1,1,0,1,0,7.1,7,2,2,0,3,1,10,0,33,143,86,6,7,2\nLuke Weaver,6,0,2,0,0,4,0,5.0,4,2,2,1,1,0,6,0,19,71,49,3,5,0\nPaul Skenes,3,3,0,0,0,0,0,19.1,13,8,8,5,4,0,19,1,72,267,176,16,19,0\nMason Montgomery,7,0,0,1,6,0,1,7.0,4,3,3,1,3,0,10,0,28,119,76,6,5,0\nAntwone Kelly,4,0,0,0,0,0,0,10.1,11,5,5,2,4,0,9,1,45,152,102,13,7,0\nWilber Dotel,5,2,0,1,0,0,0,9.2,13,6,5,1,2,0,7,0,44,157,102,11,11,1\nBrandon Eisert,5,0,0,1,0,0,0,5.2,5,3,3,0,2,0,3,1,25,80,44,6,8,0\nCarmen Mlodzinski,4,0,1,1,0,2,1,9.0,6,5,5,1,7,1,8,1,41,160,89,13,6,0\nCamilo Doval,3,0,0,0,0,1,1,3.0,6,2,2,0,0,0,4,0,15,50,34,2,3,1\nBubba Chandler,3,3,1,1,0,0,0,12.0,17,12,10,2,9,0,11,1,61,257,151,8,15,0\nKhristian Curtis,3,0,1,0,0,0,0,10.0,12,9,9,1,6,0,6,1,48,194,118,5,18,2\nGregory Soto,7,0,0,1,2,1,1,5.2,7,6,6,0,5,0,8,2,31,129,75,5,4,1\n", "d90": "Tyler Callihan,3,0,0,0,0,0,0,2.0,2,0,0,0,2,0,1,0,10,36,19,1,4,0\nRafael Flores Jr.,1,0,0,0,0,0,0,1.0,2,0,0,0,0,0,0,0,5,8,7,1,2,0\nNoah Murdock,3,0,0,0,0,0,0,3.1,3,0,0,0,3,0,4,0,15,64,38,3,2,1\nMason Montgomery,37,1,4,1,18,1,1,36.0,15,5,5,2,10,2,59,1,135,581,400,29,21,0\nKirby Yates,15,1,2,0,0,1,0,15.0,14,3,3,1,5,0,13,0,60,254,161,7,21,0\nYohan Ramírez,30,1,2,2,1,4,0,38.2,22,10,8,0,18,1,51,5,158,666,421,31,31,4\nLake Bachar,15,8,1,2,0,1,0,28.0,18,8,8,4,15,1,32,1,116,487,288,22,28,3\nGregory Soto,33,0,2,3,5,6,2,32.0,25,12,10,1,14,2,38,5,141,557,346,28,31,4\nJared Jones,15,15,4,5,0,0,0,76.2,52,26,26,7,22,0,98,3,305,1207,790,45,85,0\nWilber Dotel,13,2,0,3,0,1,1,24.0,26,12,9,1,7,1,22,0,103,401,261,27,21,2\nCamilo Doval,20,0,0,1,0,4,1,19.0,19,9,8,1,14,1,23,1,88,332,202,13,18,1\nBraxton Ashcraft,11,11,6,3,0,0,0,62.2,57,31,29,11,12,0,58,1,251,904,637,73,50,4\nAntwone Kelly,7,0,0,0,0,0,0,16.1,17,8,8,3,7,0,13,1,72,260,174,22,12,0\nBubba Chandler,15,15,5,3,0,0,0,74.2,72,44,38,6,34,0,67,3,324,1334,832,71,77,1\nPaul Skenes,15,15,4,4,0,0,0,81.1,76,44,42,11,29,0,86,5,339,1338,862,59,84,1\nCarmen Mlodzinski,20,3,4,4,0,6,2,50.1,48,27,26,4,18,1,37,2,220,824,521,59,56,0\nKhristian Curtis,6,0,2,0,0,0,0,21.0,15,11,11,1,12,0,13,1,87,349,210,15,31,3\nBrandon Eisert,15,0,1,2,0,1,0,16.2,17,9,9,0,6,0,17,1,72,278,169,15,16,0\nLuke Weaver,18,0,2,0,0,9,2,16.1,17,9,9,2,5,0,20,1,69,264,176,8,18,0\nEvan Sisk,9,0,0,0,0,1,0,8.1,6,6,6,0,12,0,7,3,45,192,99,11,6,0\nRon Marinaccio,4,0,0,0,0,0,0,5.1,5,4,4,1,2,0,4,2,25,97,60,2,10,2\nMitch Keller,5,5,0,3,0,0,0,21.1,27,17,17,6,9,0,16,1,101,382,236,17,31,0\nHunter Barco,2,0,0,0,0,0,0,6.0,7,5,5,1,4,0,6,0,27,119,68,4,6,1\nHunter Stratton,2,0,0,0,0,0,0,2.1,5,2,2,0,0,0,2,0,12,44,32,4,1,0\nCam Sanders,3,0,0,0,0,0,0,3.1,3,3,3,1,5,0,5,0,18,96,54,4,1,0\nIsaac Mattson,12,0,0,0,0,0,0,13.2,24,13,13,2,6,0,14,0,70,290,189,12,14,0\nDennis Santana,8,0,0,2,0,0,0,7.1,12,10,10,4,2,1,7,0,34,121,84,4,9,0\nBrandan Bidois,1,0,0,0,0,0,0,0.2,4,3,3,1,1,0,2,0,7,31,19,0,0,1\n"};
+const IRD={"season": {"Tyler Callihan": [2, 0], "Noah Murdock": [6, 3], "Lake Bachar": [1, 0], "Yohan Ramírez": [36, 7], "Mason Montgomery": [28, 5], "Evan Sisk": [30, 16], "Gregory Soto": [22, 7], "Carmen Mlodzinski": [6, 1], "Khristian Curtis": [2, 2], "Antwone Kelly": [1, 0], "Brandon Eisert": [10, 2], "Luke Weaver": [5, 3], "Justin Lawrence": [2, 1], "Isaac Mattson": [16, 8], "Dennis Santana": [5, 0], "Brandan Bidois": [12, 2], "Ron Marinaccio": [2, 0], "Hunter Barco": [2, 1], "Chris Devenski": [5, 5], "Hunter Stratton": [2, 0], "Cam Sanders": [2, 0]}, "week": {"Evan Sisk": [3, 1], "Luke Weaver": [2, 0], "Khristian Curtis": [2, 2], "Brandon Eisert": [1, 0]}, "g15": {"Yohan Ramírez": [3, 0], "Evan Sisk": [3, 1], "Luke Weaver": [2, 0], "Mason Montgomery": [1, 0], "Wilber Dotel": [2, 2], "Brandon Eisert": [3, 2], "Carmen Mlodzinski": [3, 1], "Khristian Curtis": [2, 2], "Gregory Soto": [1, 1]}, "d90": {"Tyler Callihan": [2, 0], "Noah Murdock": [6, 3], "Mason Montgomery": [12, 2], "Yohan Ramírez": [16, 1], "Lake Bachar": [1, 0], "Gregory Soto": [9, 5], "Wilber Dotel": [2, 2], "Carmen Mlodzinski": [6, 1], "Khristian Curtis": [2, 2], "Brandon Eisert": [10, 2], "Luke Weaver": [5, 3], "Evan Sisk": [10, 6], "Ron Marinaccio": [2, 0], "Hunter Stratton": [2, 0], "Isaac Mattson": [4, 4]}};
+const POSPLAYERS=new Set(["Tyler Callihan","Rafael Flores Jr."]);
+const SPLITS=[
+  {id:"season",label:"2026",range:"<strong>2026 regular season</strong> · full season"},
+  {id:"week",label:"Past week",range:"<strong>Last 7 days</strong> · Sep 21 – Sep 27"},
+  {id:"g15",label:"Last 15 games",range:"<strong>Last 15 team games</strong> · Sep 11 – Sep 27"},
+  {id:"d90",label:"Last 90 days",range:"<strong>Last 90 days</strong> · Jun 30 – Sep 27"}];
+
+const parse=t=>t.trim().split("\n").map(l=>{const v=l.split(",");const o={};F.forEach((k,i)=>{
+  if(i===0)o[k]=v[i];else if(k==="IP"){const[a,b]=v[i].split(".");o.outs=+a*3+(+b||0)}else o[k]=+v[i]});return o});
+const DATA={};for(const k in RAW){DATA[k]=parse(RAW[k]);DATA[k].forEach(p=>{const r=IRD[k][p.name]||[0,0];p.IR=r[0];p.IRS=r[1]})}
+
+const div=(a,b)=>b?a/b:null;
+const FIPC=3.10;
+function derive(p){
+  const ip=p.outs/3;
+  const role=p.name==="Totals"?"":POSPLAYERS.has(p.name)?"POS":(p.GS*2>=p.G?"SP":"RP");
+  const bip=p.BF-p.SO-p.HR-p.BB-p.HBP;
+  return Object.assign({},p,{role,ipn:ip,
+    ERA:div(p.ER*9,ip),WHIP:div(p.H+p.BB,ip),
+    Kp:div(p.SO,p.BF),BBp:div(p.BB,p.BF),KBB:p.BF?(p.SO-p.BB)/p.BF:null,
+    K9:div(p.SO*9,ip),BB9:div(p.BB*9,ip),HR9:div(p.HR*9,ip),H9:div(p.H*9,ip),
+    SOBB:div(p.SO,p.BB),FIP:ip?(13*p.HR+3*(p.BB+p.HBP)-2*p.SO)/ip+FIPC:null,
+    BABIP:div(p.H-p.HR,bip),IRSp:div(p.IRS,p.IR),GOAO:div(p.GO,p.AO),STRp:div(p.STR,p.NP),PIP:div(p.NP,ip)});
+}
+const ipf=o=>`${Math.floor(o/3)}.${o%3}`;
+const f2=v=>v==null?"—":v.toFixed(2);
+const f1=v=>v==null?"—":v.toFixed(1);
+const r3=v=>v==null?"—":v.toFixed(3).replace(/^0/,"");
+const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
+const int=v=>v==null?"—":String(v);
+// [key, label, format, better: 1 high / -1 low / 0 none, leaderEligible]
+const STD=[["name","Player"],["role","Role"],["W","W",int,1,1],["L","L",int,0],["ERA","ERA",f2,-1,1],["G","G",int,0],["GS","GS",int,0],["SV","SV",int,1,1],["HLD","HLD",int,1,1],["BS","BS",int,0],["outs","IP",ipf,1,1],["H","H",int,0],["R","R",int,0],["ER","ER",int,0],["HR","HR",int,0],["BB","BB",int,0],["SO","SO",int,1,1],["HBP","HBP",int,0],["WHIP","WHIP",f2,-1,1]];
+const ADV=[["name","Player"],["role","Role"],["outs","IP",ipf,1],["BF","BF",int,0],["Kp","K%",pct,1,1],["BBp","BB%",pct,-1,1],["KBB","K-BB%",pct,1,1],["K9","K/9",f1,1,1],["BB9","BB/9",f1,-1,1],["HR9","HR/9",f2,-1,1],["H9","H/9",f1,-1,1],["SOBB","K/BB",f2,1,1],["FIP","FIP",f2,-1,1],["BABIP","BABIP",r3,-1,1],["GOAO","GO/AO",f2,0],["STRp","Strike%",pct,1,1],["PIP","P/IP",f1,-1,1]];
+const ADV_RP=[...ADV,["IR","IR",int,0],["IRS","IRS",int,0],["IRSp","IRS%",pct,-1,1]];
+const COUNT=["IR","IRS","G","GS","W","L","SV","HLD","BS","outs","H","R","ER","HR","BB","IBB","SO","HBP","BF","NP","STR","GO","AO","WP"];
+const better={};[...STD,...ADV_RP].forEach(c=>better[c[0]]=c[3]||0);
+
+const st={split:"season",role:"all",minIP:0,sort:{std:{k:"outs",asc:false},adv:{k:"FIP",asc:true}},sel:new Set(),anchor:null};
+try{const m=localStorage.getItem("pghPSplit");if(m&&RAW[m])st.split=m}catch(e){}
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tabs=document.getElementById("tabs");
+tabs.innerHTML=SPLITS.map(s=>`<button class="tab" role="tab" id="tab-${s.id}" data-s="${s.id}">${s.label}</button>`).join("");
+tabs.addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;st.split=b.dataset.s;try{localStorage.setItem("pghPSplit",st.split)}catch(e){}render()});
+document.getElementById("role").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;st.role=b.dataset.r;render()});
+document.getElementById("minip").addEventListener("change",e=>{st.minIP=+e.target.value;render()});
+
+let order={std:[],adv:[]};
+function rows(){return DATA[st.split].map(derive).filter(p=>st.only?st.only.has(p.name):(p.outs>=st.minIP*3&&(st.role==="all"||p.role===st.role)))}
+function sorted(list,s){
+  const out=list.slice();
+  out.sort((a,b)=>{const x=a[s.k],y=b[s.k];
+    if(typeof x==="string")return s.asc?x.localeCompare(y):y.localeCompare(x);
+    if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
+    return (s.asc?x-y:y-x)||b.outs-a.outs});
+  return out;
+}
+function leaders(list,cols){
+  const floor=Math.max(0,...list.map(p=>p.outs))*.2,L={floor};
+  cols.forEach(([k,,fmt,b,el])=>{if(!fmt||!el)return;
+    const pool=list.filter(p=>p.outs>=floor&&p[k]!=null);if(!pool.length)return;
+    const v=pool.map(p=>p[k]);const best=b>0?Math.max(...v):Math.min(...v);
+    if(b>0&&best===0)return;L[k]=best});
+  return L;
+}
+function team(list){const t={name:"Totals",G:0};COUNT.forEach(k=>t[k]=list.reduce((a,p)=>a+(p[k]||0),0));return derive(t)}
+function table(id,cols){
+  const s=st.sort[id],list=rows(),srt=sorted(list,s),L=leaders(list,cols),tot=team(list);
+  order[id]=srt.map(p=>p.name);
+  const head=cols.map(([k,l])=>`<th data-k="${k}" class="${k==="role"?"pos ":""}${s.k===k?"on"+(s.asc?" asc":""):""}" scope="col">${l}</th>`).join("");
+  const body=srt.length?srt.map(p=>`<tr data-n="${esc(p.name)}">`+cols.map(([k,,fmt])=>{
+      if(!fmt)return `<td class="${k==="role"?"pos":""}">${esc(p[k])}</td>`;
+      const lead=L[k]!=null&&p[k]===L[k]&&p.outs>=L.floor;
+      return `<td${lead?' class="lead"':""}>${fmt(p[k])}</td>`}).join("")+"</tr>").join("")
+    :`<tr><td class="empty" colspan="${cols.length}">No pitchers match these filters in this span.</td></tr>`;
+  const foot=srt.length?"<tr>"+cols.map(([k,,fmt])=>k==="name"?"<td>Totals</td>":k==="role"?"<td></td>":(k==="G"||k==="GS")?"<td></td>":`<td>${fmt(tot[k])}</td>`).join("")+"</tr>":"";
+  document.getElementById(id).innerHTML=`<thead><tr>${head}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`;
+}
+function paintSel(){
+  document.querySelectorAll("tbody tr[data-n]").forEach(tr=>tr.classList.toggle("sel",st.sel.has(tr.dataset.n)));
+  {const n=st.sel.size;const sb=document.getElementById("selbar");
+  if(st.only){sb.innerHTML=`<span class="shown">Showing ${st.only.size} filtered player${st.only.size>1?"s":""}</span><button type="button" id="flt" aria-pressed="true">Filter</button><button type="button" id="clr">Clear</button>`;return}
+  sb.innerHTML=n?`<span>${n} highlighted</span><button type="button" id="flt" aria-pressed="false">Filter</button><button type="button" id="clr">Clear</button>`:"";}
+}
+function render(){
+  SPLITS.forEach(s=>document.getElementById("tab-"+s.id).setAttribute("aria-selected",s.id===st.split));
+  document.querySelectorAll("#role .tab").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===st.role));
+  document.getElementById("range").innerHTML=SPLITS.find(s=>s.id===st.split).range;
+  const ac=advCols();if(!ac.some(c=>c[0]===st.sort.adv.k))st.sort.adv={k:"FIP",asc:true};
+  table("std",STD);table("adv",ac);paintSel();
+}
+function advCols(){return st.role==="RP"?ADV_RP:ADV}
+document.getElementById("selbar").addEventListener("click",e=>{
+  if(e.target.id==="clr")clearAll();
+  if(e.target.id==="flt"){if(st.only){st.only=null}else if(st.sel.size){st.only=new Set(st.sel)}render()}
+});
+function clearAll(){st.sel.clear();st.anchor=null;if(st.only){st.only=null;render()}else paintSel()}
+
+["std","adv"].forEach(id=>document.getElementById(id).addEventListener("click",e=>{
+  const th=e.target.closest("th");if(!th)return;const k=th.dataset.k,s=st.sort[id];
+  if(s.k===k)s.asc=!s.asc;else{s.k=k;s.asc=(k==="name"||k==="role"||better[k]<0)}
+  table(id,id==="std"?STD:advCols());paintSel();
+}));
+
+let drag=null;
+const span=(id,a,b)=>{const o=order[id],i=o.indexOf(a),j=o.indexOf(b);return i<0||j<0?[b]:o.slice(Math.min(i,j),Math.max(i,j)+1)};
+["std","adv"].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener("pointerdown",e=>{
+    const tr=e.target.closest("tbody tr[data-n]");if(!tr||e.button!==0)return;
+    const n=tr.dataset.n,add=e.ctrlKey||e.metaKey;
+    if(e.pointerType!=="mouse"){st.sel.has(n)?st.sel.delete(n):st.sel.add(n);st.anchor=n;paintSel();return}
+    e.preventDefault();
+    if(e.shiftKey&&st.anchor){const b=add?new Set(st.sel):new Set();span(id,st.anchor,n).forEach(x=>b.add(x));st.sel=b;paintSel();return}
+    if(add){st.sel.has(n)?st.sel.delete(n):st.sel.add(n);st.anchor=n;paintSel();return}
+    drag={id,start:n,moved:false,off:st.sel.size===1&&st.sel.has(n)};st.sel=new Set([n]);st.anchor=n;paintSel();
+  });
+  el.addEventListener("pointerover",e=>{if(!drag||drag.id!==id)return;const tr=e.target.closest("tbody tr[data-n]");if(!tr)return;if(tr.dataset.n!==drag.start)drag.moved=true;st.sel=new Set(span(id,drag.start,tr.dataset.n));paintSel()});
+});
+window.addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.off){st.sel.clear();st.anchor=null;paintSel()}drag=null});
+
+const btn=document.getElementById("menuBtn");
+function closeMenu(){document.body.classList.remove("open");btn.setAttribute("aria-expanded","false");btn.focus()}
+btn.addEventListener("click",()=>{document.body.classList.add("open");btn.setAttribute("aria-expanded","true");document.querySelector(".drawer a").focus()});
+document.getElementById("scrim").addEventListener("click",closeMenu);
+document.querySelectorAll(".drawer a[href='#']").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(a.hasAttribute("aria-current"))closeMenu()}));
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(document.body.classList.contains("open"))closeMenu();else clearAll()});
+
+render();
+}
+</script>
+</body>
+</html>

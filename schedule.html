@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pirates Schedule</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work: same press-box stat sheet as the hitting page
+   IDEA   a pocket schedule: ruled game log for the season, ticket-stub cards for a week
+   PICTURE the game log table or the stack of game cards, open at the top
+   COLOUR #333 ground, #DDD ink, gold #997E3B accents, red #AB1E2E only for the "today" rule
+   TYPE   Barlow Condensed titles, Barlow Semi Condensed numbers, Barlow text
+   LAYOUT bar + tabs, then table (season, month) or a wrapping grid of cards (7/14-day views); one column on phones */
+:root{color-scheme:dark;--bg:#333333;--ink:#DDDDDD;--gold:#997E3B;--red:#AB1E2E;--line:#454545;--row:#383838;--dim:#9a9a9a;--bar:#2b2b2b;--card:#2e2e2e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Barlow",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:2px solid var(--gold)}
+.topin{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px max(2vw,16px)}
+.menu-btn{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;display:grid;place-items:center;cursor:pointer;flex:none}
+.menu-btn:hover,.menu-btn:focus-visible{border-color:var(--gold);outline:none}
+.menu-btn span{display:block;width:18px;height:2px;background:var(--ink);box-shadow:0 -6px var(--ink),0 6px var(--ink)}
+h1{font:700 clamp(26px,3.4vw,36px)/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:-.01em}
+h1 b{color:var(--gold)}
+.asof{margin-left:auto;color:var(--dim);font-size:14px;text-align:right;line-height:1.3}
+.asof strong{white-space:nowrap;color:var(--ink);font:600 18px "Barlow Semi Condensed",sans-serif}
+main{max-width:1400px;margin:0 auto;padding:18px max(2vw,16px) 40px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font:600 16px "Barlow Semi Condensed",sans-serif}
+.tab:hover{border-color:var(--gold)}
+.tab:focus-visible,.mbtn:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tab[aria-selected=true]{background:var(--gold);border-color:var(--gold);color:#000}
+.month{display:none;align-items:center;gap:6px}
+.month.on{display:flex}
+.mbtn{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:20px;line-height:1}
+.mbtn:hover{border-color:var(--gold)}
+.mbtn:disabled{opacity:.35;cursor:default}
+.month select{height:44px;background:var(--bar);border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px}
+.sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:16px 0 14px}
+.sum h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.sum span{color:var(--dim);font-size:15px}
+.sum span b{color:var(--ink);font-weight:600}
+/* table */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:separate;border-spacing:0;width:100%;font:15px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--bar);font-weight:600;border-bottom:2px solid var(--gold)}
+th.n,td.n{text-align:right}
+tbody tr{cursor:pointer;user-select:none}
+tbody tr td{background:var(--bg)}
+tbody tr:nth-child(even) td{background:var(--row)}
+tbody tr:hover td{background:#3e3e3e}
+td.res{font-weight:700}
+td.res.w{color:var(--gold)}
+td.res.l{color:var(--dim)}
+td.dim{color:var(--dim)}
+td.p{font-family:"Barlow",sans-serif;font-size:14px}
+tr.up td.when{color:var(--ink);font-weight:600}
+tr.pp td{color:var(--dim);font-style:italic}
+tr.today td{background:var(--bg)!important;cursor:default;padding:4px 10px;border-bottom:2px solid var(--red);color:var(--red);font:600 13px "Barlow",sans-serif}
+tbody tr.sel td{background:var(--gold)!important;color:#000!important}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.day{grid-column:1/-1;font:700 20px "Barlow Condensed",sans-serif;margin:10px 0 -2px;display:flex;gap:10px;align-items:baseline}
+.day small{font:400 14px "Barlow",sans-serif;color:var(--dim)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.card.home{border-left:3px solid var(--gold)}
+.chead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:14px;color:var(--dim)}
+.chead b{color:var(--ink);font:600 15px "Barlow Semi Condensed",sans-serif}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.tm{font:600 19px "Barlow Semi Condensed",sans-serif;line-height:1.2}
+.tm small{font:500 14px "Barlow",sans-serif;color:var(--dim);margin-left:6px}
+.sc{font:700 24px "Barlow Semi Condensed",sans-serif;text-align:right;line-height:1.1;font-variant-numeric:tabular-nums}
+.lose{color:var(--dim)}
+.win .tm,.win.sc{color:var(--ink)}
+.pit{font-size:14px;line-height:1.55;border-top:1px solid var(--line);padding-top:9px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px}
+.pit dt{color:var(--gold);font-weight:600}
+.pit dd{margin:0}
+.ct{color:var(--dim);font-variant-numeric:tabular-nums}
+.empty{padding:40px 16px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:10px}
+.note{color:var(--dim);font-size:13px;margin-top:22px;line-height:1.5}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--bar);border-right:2px solid var(--gold);transform:translateX(-102%);transition:transform .22s ease;z-index:31;padding:18px 0}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .drawer{transform:none}
+.drawer h3{font:700 22px "Barlow Condensed",sans-serif;margin:0 20px 12px;color:var(--gold)}
+.drawer a{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 20px;color:var(--ink);text-decoration:none;border-left:3px solid transparent}
+.drawer a:hover,.drawer a:focus-visible{background:#353535;outline:none}
+.drawer a[aria-current]{border-left-color:var(--gold);color:var(--gold);font-weight:600}
+.drawer a.soon{color:var(--dim)}
+.drawer a.soon em{font-style:normal;font-size:13px}
+.drawer hr{border:0;border-top:1px solid var(--line);margin:8px 20px}
+@media(max-width:600px){.asof span{display:none}table{font-size:14px}th,td{padding:6px 7px}.tab{padding:0 12px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><span></span></button>
+    <h1><b>Pirates</b> Schedule</h1>
+    <div class="asof"><strong id="rec"></strong><br><span>Preview date: Mon, Sep 14, 2026</span></div>
+  </div>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" aria-label="Views">
+  <h3>Pirates Stats</h3>
+  <a href="hitting.html">Hitting stats</a>
+  <a href="pitching.html">Pitching stats</a>
+  <a href="#" class="soon">Hitting splits <em>Soon</em></a>
+  <a href="#" class="soon">Pitching splits <em>Soon</em></a>
+  <hr>
+  <a href="roster.html">Roster</a>
+  <a href="#" aria-current="page">Schedule</a>
+  <a href="standings.html">Standings</a>
+  <hr>
+  <a href="#" class="soon">About <em>Soon</em></a>
+</nav>
+
+<main>
+  <div class="ctrl">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="month" id="month">
+      <button class="mbtn" id="mPrev" aria-label="Previous month">‹</button>
+      <select id="mSel" aria-label="Month"></select>
+      <button class="mbtn" id="mNext" aria-label="Next month">›</button>
+    </div>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div id="view"></div>
+  <p class="note">
+    Click a game row to highlight it. Drag, Ctrl-click and Shift-click work like the hitting page; Esc clears. Gold edge on a card = home game.<br>
+    Data from the MLB Stats API (statsapi.mlb.com), pulled Dec 1, 2026. For this preview "today" is set to Mon, Sep 14, 2026, so games from Sep 15 on show as upcoming, with each team's record entering the game and the pitchers who actually started standing in for the probables. Times are Eastern.
+  </p>
+</main>
+
+<script>
+{
+const CSV=`2026-03-26,17:15:00Z,N/1,Pittsburgh Pirates,7,0-1,New York Mets,11,1-0,Citi Field,Final,Freddy Peralta,Paul Skenes,
+2026-03-28,20:10:00Z,N/1,Pittsburgh Pirates,2,0-2,New York Mets,4,2-0,Citi Field,Final,Richard Lovelady,Hunter Barco,
+2026-03-29,17:40:00Z,N/1,Pittsburgh Pirates,4,1-2,New York Mets,3,2-1,Citi Field,Final,Dennis Santana,Richard Lovelady,José Urquidy
+2026-03-30,22:40:00Z,N/1,Pittsburgh Pirates,0,1-3,Cincinnati Reds,2,3-1,Great American Ball Park,Final,Chase Burns,Braxton Ashcraft,Connor Phillips
+2026-03-31,22:40:00Z,N/1,Pittsburgh Pirates,8,2-3,Cincinnati Reds,3,3-2,Great American Ball Park,Final,Yohan Ramírez,Brandon Williamson,
+2026-04-01,16:40:00Z,N/1,Pittsburgh Pirates,8,3-3,Cincinnati Reds,3,3-3,Great American Ball Park,Final,Paul Skenes,Andrew Abbott,
+2026-04-03,20:12:00Z,N/1,Baltimore Orioles,4,3-4,Pittsburgh Pirates,5,4-3,PNC Park,Final,Mitch Keller,Kyle Bradish,Gregory Soto
+2026-04-04,20:05:00Z,N/1,Baltimore Orioles,2,3-5,Pittsburgh Pirates,3,5-3,PNC Park,Final,Dennis Santana,Ryan Helsley,
+2026-04-05,17:35:00Z,N/1,Baltimore Orioles,2,3-6,Pittsburgh Pirates,8,6-3,PNC Park,Final,Braxton Ashcraft,Chris Bassitt,
+2026-04-06,22:40:00Z,N/1,San Diego Padres,5,5-5,Pittsburgh Pirates,0,6-4,PNC Park,Final,Germán Márquez,Bubba Chandler,
+2026-04-07,22:40:00Z,N/1,San Diego Padres,1,5-6,Pittsburgh Pirates,7,7-4,PNC Park,Final,Paul Skenes,Nick Pivetta,
+2026-04-08,16:35:00Z,N/1,San Diego Padres,8,6-6,Pittsburgh Pirates,2,7-5,PNC Park,Final,Michael King,Justin Lawrence,
+2026-04-10,18:20:00Z,N/1,Pittsburgh Pirates,2,8-5,Chicago Cubs,0,6-7,Wrigley Field,Final,Mason Montgomery,Caleb Thielbar,Dennis Santana
+2026-04-11,18:20:00Z,N/1,Pittsburgh Pirates,4,9-5,Chicago Cubs,3,6-8,Wrigley Field,Final,Yohan Ramírez,Caleb Thielbar,
+2026-04-12,18:20:00Z,N/1,Pittsburgh Pirates,6,9-6,Chicago Cubs,7,7-8,Wrigley Field,Final,Daniel Palencia,José Urquidy,
+2026-04-13,22:40:00Z,N/1,Washington Nationals,5,7-9,Pittsburgh Pirates,16,10-6,PNC Park,Final,Paul Skenes,Cade Cavalli,
+2026-04-14,22:40:00Z,N/1,Washington Nationals,5,8-9,Pittsburgh Pirates,4,10-7,PNC Park,Final,Mitchell Parker,Mitch Keller,Gus Varland
+2026-04-15,22:40:00Z,N/1,Washington Nationals,0,8-10,Pittsburgh Pirates,2,11-7,PNC Park,Final,Carmen Mlodzinski,Jake Irvin,Dennis Santana
+2026-04-16,16:35:00Z,N/1,Washington Nationals,8,9-10,Pittsburgh Pirates,7,11-8,PNC Park,Final,Clayton Beeter,Dennis Santana,Orlando Ribalta
+2026-04-17,22:45:00Z,N/1,Tampa Bay Rays,1,11-8,Pittsburgh Pirates,5,12-8,PNC Park,Final,Bubba Chandler,Nick Martinez,
+2026-04-18,19:30:00Z,N/1,Tampa Bay Rays,8,12-8,Pittsburgh Pirates,7,12-9,PNC Park,Final,Griffin Jax,Yohan Ramírez,Yoendrys Gómez
+2026-04-19,17:35:00Z,N/1,Tampa Bay Rays,3,12-9,Pittsburgh Pirates,6,13-9,PNC Park,Final,Mitch Keller,Shane McClanahan,
+2026-04-21,2026-04-22T00:05:00Z,N/1,Pittsburgh Pirates,1,13-10,Texas Rangers,5,12-11,Globe Life Field,Final,Kumar Rocker,Carmen Mlodzinski,
+2026-04-22,2026-04-23T00:05:00Z,N/1,Pittsburgh Pirates,8,14-10,Texas Rangers,4,12-12,Globe Life Field,Final,Gregory Soto,Cole Winn,
+2026-04-23,2026-04-24T00:05:00Z,N/1,Pittsburgh Pirates,1,14-11,Texas Rangers,6,13-12,Globe Life Field,Final,Jacob deGrom,Bubba Chandler,
+2026-04-24,23:40:00Z,N/1,Pittsburgh Pirates,6,15-11,Milwaukee Brewers,0,13-12,American Family Field,Final,Paul Skenes,Brandon Woodruff,
+2026-04-25,23:10:00Z,N/1,Pittsburgh Pirates,6,16-11,Milwaukee Brewers,3,13-13,American Family Field,Final,Gregory Soto,Angel Zerpa,Yohan Ramírez
+2026-04-26,18:10:00Z,N/1,Pittsburgh Pirates,0,16-12,Milwaukee Brewers,5,14-13,American Family Field,Final,Kyle Harrison,Carmen Mlodzinski,
+2026-04-27,22:40:00Z,N/1,St. Louis Cardinals,4,15-13,Pittsburgh Pirates,2,16-13,PNC Park,Final,Ryan Fernandez,Dennis Santana,George Soriano
+2026-04-28,22:40:00Z,N/1,St. Louis Cardinals,11,16-13,Pittsburgh Pirates,7,16-14,PNC Park,Final,Kyle Leahy,Braxton Ashcraft,
+2026-04-29,22:40:00Z,N/1,St. Louis Cardinals,5,17-13,Pittsburgh Pirates,4,16-15,PNC Park,Final,Andre Pallante,Bubba Chandler,Riley O'Brien
+2026-04-30,16:35:00Z,N/1,St. Louis Cardinals,10,18-13,Pittsburgh Pirates,5,16-16,PNC Park,Final,Gordon Graceffo,Paul Skenes,
+2026-05-01,22:45:00Z,N/1,Cincinnati Reds,1,20-12,Pittsburgh Pirates,9,17-16,PNC Park,Final,Mitch Keller,Brady Singer,
+2026-05-02,20:05:00Z,N/1,Cincinnati Reds,7,20-13,Pittsburgh Pirates,17,18-16,PNC Park,Final,Carmen Mlodzinski,Rhett Lowder,
+2026-05-03,17:35:00Z,N/1,Cincinnati Reds,0,20-14,Pittsburgh Pirates,1,19-16,PNC Park,Final,Gregory Soto,Tony Santillan,
+2026-05-05,01:40:00Z,N/1,Pittsburgh Pirates,0,19-17,Arizona Diamondbacks,9,17-17,Chase Field,Final,Eduardo Rodriguez,Bubba Chandler,
+2026-05-06,01:40:00Z,N/1,Pittsburgh Pirates,1,20-17,Arizona Diamondbacks,0,17-18,Chase Field,Final,Paul Skenes,Michael Soroka,Gregory Soto
+2026-05-07,19:40:00Z,N/1,Pittsburgh Pirates,4,21-17,Arizona Diamondbacks,2,17-19,Chase Field,Final,Mitch Keller,Zac Gallen,Gregory Soto
+2026-05-08,02:15:00Z,N/1,Pittsburgh Pirates,2,21-18,San Francisco Giants,5,15-23,Oracle Park,Final,Robbie Ray,Carmen Mlodzinski,
+2026-05-09,01:05:00Z,N/1,Pittsburgh Pirates,13,22-18,San Francisco Giants,3,15-24,Oracle Park,Final,Braxton Ashcraft,Landen Roupp,
+2026-05-10,20:05:00Z,N/1,Pittsburgh Pirates,6,22-19,San Francisco Giants,7,16-24,Oracle Park,Final,Ryan Borucki,Justin Lawrence,
+2026-05-12,22:40:00Z,N/1,Colorado Rockies,1,16-26,Pittsburgh Pirates,3,23-19,PNC Park,Final,Paul Skenes,Michael Lorenzen,Gregory Soto
+2026-05-13,22:40:00Z,N/1,Colorado Rockies,10,17-26,Pittsburgh Pirates,4,23-20,PNC Park,Final,Antonio Senzatela,Mitch Keller,
+2026-05-14,16:35:00Z,N/1,Colorado Rockies,2,17-27,Pittsburgh Pirates,7,24-20,PNC Park,Final,Carmen Mlodzinski,Chase Dollander,
+2026-05-15,22:40:00Z,N/1,Philadelphia Phillies,11,22-23,Pittsburgh Pirates,9,24-21,PNC Park,Final,José Alvarado,Dennis Santana,Orion Kerkering
+2026-05-16,20:05:00Z,N/1,Philadelphia Phillies,6,23-23,Pittsburgh Pirates,0,24-22,PNC Park,Final,Cristopher Sánchez,Bubba Chandler,
+2026-05-17,17:35:00Z,N/1,Philadelphia Phillies,6,24-23,Pittsburgh Pirates,0,24-23,PNC Park,Final,Zack Wheeler,Paul Skenes,
+2026-05-19,23:45:00Z,N/1,Pittsburgh Pirates,6,24-24,St. Louis Cardinals,9,28-19,Busch Stadium,Final,George Soriano,Mason Montgomery,
+2026-05-20,23:45:00Z,N/1,Pittsburgh Pirates,7,25-24,St. Louis Cardinals,0,28-20,Busch Stadium,Final,Carmen Mlodzinski,Michael McGreevy,
+2026-05-21,17:15:00Z,N/1,Pittsburgh Pirates,6,26-24,St. Louis Cardinals,2,28-21,Busch Stadium,Final,Braxton Ashcraft,Dustin May,
+2026-05-22,23:07:00Z,N/1,Pittsburgh Pirates,2,26-25,Toronto Blue Jays,6,24-27,Rogers Centre,Final,Kevin Gausman,Bubba Chandler,Louis Varland
+2026-05-23,19:07:00Z,N/1,Pittsburgh Pirates,2,26-26,Toronto Blue Jays,5,25-27,Rogers Centre,Final,Patrick Corbin,Paul Skenes,Jeff Hoffman
+2026-05-24,16:15:00Z,N/1,Pittsburgh Pirates,4,27-26,Toronto Blue Jays,1,25-28,Rogers Centre,Final,Mitch Keller,Dylan Cease,Gregory Soto
+2026-05-25,17:35:00Z,N/1,Chicago Cubs,1,29-25,Pittsburgh Pirates,2,28-26,PNC Park,Final,Wilber Dotel,Trent Thornton,Gregory Soto
+2026-05-26,22:40:00Z,N/1,Chicago Cubs,1,29-26,Pittsburgh Pirates,12,29-26,PNC Park,Final,Braxton Ashcraft,Jordan Wicks,
+2026-05-27,22:40:00Z,N/1,Chicago Cubs,10,30-26,Pittsburgh Pirates,4,29-27,PNC Park,Final,Jacob Webb,Yohan Ramírez,
+2026-05-28,22:40:00Z,N/1,Chicago Cubs,7,31-26,Pittsburgh Pirates,2,29-28,PNC Park,Final,Colin Rea,Paul Skenes,
+2026-05-29,22:45:00Z,N/1,Minnesota Twins,5,27-31,Pittsburgh Pirates,6,30-28,PNC Park,Final,Gregory Soto,Taylor Rogers,
+2026-05-30,20:05:00Z,N/1,Minnesota Twins,9,27-32,Pittsburgh Pirates,10,31-28,PNC Park,Final,Yohan Ramírez,Bailey Ober,Gregory Soto
+2026-05-31,17:35:00Z,N/1,Minnesota Twins,3,27-33,Pittsburgh Pirates,9,32-28,PNC Park,Final,Braxton Ashcraft,Zebby Matthews,
+2026-06-02,00:10:00Z,N/1,Pittsburgh Pirates,10,33-28,Houston Astros,6,27-35,Daikin Park,Final,Bubba Chandler,Mike Burrows,Gregory Soto
+2026-06-03,00:10:00Z,N/1,Pittsburgh Pirates,9,33-29,Houston Astros,11,28-35,Daikin Park,Final,AJ Blubaugh,Gregory Soto,Josh Hader
+2026-06-04,00:10:00Z,N/1,Pittsburgh Pirates,5,34-29,Houston Astros,1,28-36,Daikin Park,Final,Jared Jones,Kai-Wei Teng,Carmen Mlodzinski
+2026-06-05,23:15:00Z,N/1,Pittsburgh Pirates,3,34-30,Atlanta Braves,6,43-21,Truist Park,Final,Martín Pérez,Mitch Keller,Raisel Iglesias
+2026-06-06,20:10:00Z,N/1,Pittsburgh Pirates,3,34-31,Atlanta Braves,6,44-21,Truist Park,Final,Spencer Strider,Braxton Ashcraft,Raisel Iglesias
+2026-06-07,17:35:00Z,N/1,Pittsburgh Pirates,2,34-32,Atlanta Braves,3,45-21,Truist Park,Final,Reynaldo López,Bubba Chandler,Didier Fuentes
+2026-06-09,22:40:00Z,N/1,Los Angeles Dodgers,12,43-24,Pittsburgh Pirates,3,34-33,PNC Park,Final,Will Klein,Wilber Dotel,
+2026-06-10,22:40:00Z,N/1,Los Angeles Dodgers,8,43-25,Pittsburgh Pirates,9,35-33,PNC Park,Final,Evan Sisk,Kyle Hurt,Gregory Soto
+2026-06-11,22:40:00Z,N/1,Los Angeles Dodgers,8,44-25,Pittsburgh Pirates,6,35-34,PNC Park,Final,Jack Dreyer,Mitch Keller,Tanner Scott
+2026-06-12,22:40:00Z,N/1,Miami Marlins,8,35-35,Pittsburgh Pirates,3,35-35,PNC Park,Final,Sandy Alcantara,Wilber Dotel,
+2026-06-13,20:05:00Z,N/1,Miami Marlins,2,35-36,Pittsburgh Pirates,3,36-35,PNC Park,Final,Yohan Ramírez,Anthony Bender,Gregory Soto
+2026-06-14,16:15:00Z,N/1,Miami Marlins,4,36-36,Pittsburgh Pirates,2,36-36,PNC Park,Final,Max Meyer,Paul Skenes,Pete Fairbanks
+2026-06-15,01:40:00Z,N/1,Pittsburgh Pirates,2,36-37,Athletics,11,36-36,Sutter Health Park,Final,J.T. Ginn,Jared Jones,
+2026-06-16,01:40:00Z,N/1,Pittsburgh Pirates,6,37-37,Athletics,5,36-37,Sutter Health Park,Final,Mason Montgomery,Elvis Alvarado,Gregory Soto
+2026-06-17,01:40:00Z,N/1,Pittsburgh Pirates,12,38-37,Athletics,4,36-38,Sutter Health Park,Final,Braxton Ashcraft,Aaron Civale,
+2026-06-19,00:40:00Z,N/1,Pittsburgh Pirates,3,38-38,Colorado Rockies,4,29-47,Coors Field,Final,Antonio Senzatela,Mason Montgomery,
+2026-06-20,01:10:00Z,N/1,Pittsburgh Pirates,1,38-39,Colorado Rockies,2,30-47,Coors Field,Final,Tomoyuki Sugano,Paul Skenes,Jaden Hill
+2026-06-21,19:10:00Z,N/1,Pittsburgh Pirates,8,39-39,Colorado Rockies,6,30-48,Coors Field,Final,Yohan Ramírez,Michael Lorenzen,
+2026-06-23,22:40:00Z,N/1,Seattle Mariners,3,41-39,Pittsburgh Pirates,2,39-40,PNC Park,Final,George Kirby,Mitch Keller,Andrés Muñoz
+2026-06-24,22:40:00Z,N/1,Seattle Mariners,1,41-40,Pittsburgh Pirates,11,40-40,PNC Park,Final,Braxton Ashcraft,Bryan Woo,Carmen Mlodzinski
+2026-06-25,16:35:00Z,N/1,Seattle Mariners,1,41-41,Pittsburgh Pirates,5,41-40,PNC Park,Final,Bubba Chandler,Bryce Miller,
+2026-06-26,22:40:00Z,N/1,Cincinnati Reds,6,38-42,Pittsburgh Pirates,4,41-41,PNC Park,Final,Brock Burke,Mason Montgomery,Caleb Ferguson
+2026-06-27,20:05:00Z,N/1,Cincinnati Reds,9,39-42,Pittsburgh Pirates,7,41-42,PNC Park,Final,Caleb Ferguson,Gregory Soto,Chase Petty
+2026-06-28,17:35:00Z,N/1,Cincinnati Reds,4,39-43,Pittsburgh Pirates,9,42-42,PNC Park,Final,Mitch Keller,Brady Singer,
+2026-06-29,22:40:00Z,N/1,Pittsburgh Pirates,11,43-42,Philadelphia Phillies,7,47-38,Citizens Bank Park,Final,Braxton Ashcraft,Aaron Nola,
+2026-06-30,22:40:00Z,N/1,Pittsburgh Pirates,0,43-43,Philadelphia Phillies,8,48-38,Citizens Bank Park,Final,Cristopher Sánchez,Bubba Chandler,
+2026-07-01,22:40:00Z,N/1,Pittsburgh Pirates,6,43-44,Philadelphia Phillies,10,49-38,Citizens Bank Park,Final,Orion Kerkering,Paul Skenes,
+2026-07-02,16:35:00Z,N/1,Pittsburgh Pirates,6,44-44,Philadelphia Phillies,1,49-39,Citizens Bank Park,Final,Carmen Mlodzinski,José Alvarado,
+2026-07-03,22:45:00Z,N/1,Pittsburgh Pirates,5,44-45,Washington Nationals,9,46-43,Nationals Park,Final,Foster Griffin,Mitch Keller,
+2026-07-04,15:05:00Z,N/1,Pittsburgh Pirates,7,45-45,Washington Nationals,1,46-44,Nationals Park,Final,Braxton Ashcraft,Carson Palmquist,
+2026-07-05,17:00:00Z,N/1,Pittsburgh Pirates,11,46-45,Washington Nationals,5,46-45,Nationals Park,Final,Gregory Soto,Brad Lord,
+2026-07-07,22:40:00Z,N/1,Atlanta Braves,4,52-38,Pittsburgh Pirates,12,47-45,PNC Park,Final,Paul Skenes,Hurston Waldrep,
+2026-07-08,22:40:00Z,N/1,Atlanta Braves,3,53-38,Pittsburgh Pirates,0,47-46,PNC Park,Final,Dylan Dodd,Dennis Santana,Raisel Iglesias
+2026-07-09,16:35:00Z,N/1,Atlanta Braves,10,54-38,Pittsburgh Pirates,5,47-47,PNC Park,Final,Dylan Dodd,Mitch Keller,
+2026-07-10,22:40:00Z,N/1,Milwaukee Brewers,,59-35,Pittsburgh Pirates,,48-47,PNC Park,Postponed (rain),,,
+2026-07-11,16:05:00Z,S/1,Milwaukee Brewers,6,59-35,Pittsburgh Pirates,7,48-47,PNC Park,Final,Carmen Mlodzinski,Aaron Ashby,Gregory Soto
+2026-07-11,20:05:00Z,S/2,Milwaukee Brewers,2,59-36,Pittsburgh Pirates,3,49-47,PNC Park,Final,Yohan Ramírez,Shane Drohan,Mason Montgomery
+2026-07-12,16:15:00Z,N/1,Milwaukee Brewers,5,59-37,Pittsburgh Pirates,14,50-47,PNC Park,Final,Paul Skenes,Robert Gasser,
+2026-07-17,23:10:00Z,N/1,Pittsburgh Pirates,,51-47,Cleveland Guardians,,51-47,Progressive Field,Postponed (air quality),,,
+2026-07-18,17:10:00Z,S/1,Pittsburgh Pirates,7,51-47,Cleveland Guardians,1,51-47,Progressive Field,Final,Jared Jones,Gavin Williams,
+2026-07-18,23:10:00Z,S/2,Pittsburgh Pirates,3,51-48,Cleveland Guardians,5,52-47,Progressive Field,Final,Cade Smith,Dennis Santana,
+2026-07-19,17:40:00Z,N/1,Pittsburgh Pirates,7,52-48,Cleveland Guardians,1,52-48,Progressive Field,Final,Paul Skenes,Joey Cantillo,
+2026-07-20,23:05:00Z,N/1,Pittsburgh Pirates,5,52-49,New York Yankees,8,56-44,Yankee Stadium,Final,Angel Chivilli,Braxton Ashcraft,Fernando Cruz
+2026-07-21,23:05:00Z,N/1,Pittsburgh Pirates,,53-49,New York Yankees,,56-45,Yankee Stadium,Postponed (rain),,,
+2026-07-22,17:05:00Z,S/1,Pittsburgh Pirates,5,53-49,New York Yankees,3,56-45,Yankee Stadium,Final,Mason Montgomery,Fernando Cruz,Gregory Soto
+2026-07-22,23:05:00Z,S/2,Pittsburgh Pirates,0,53-50,New York Yankees,2,57-45,Yankee Stadium,Final,Paul Blackburn,Brandon Eisert,Tim Hill
+2026-07-24,22:40:00Z,N/1,Chicago Cubs,3,58-45,Pittsburgh Pirates,2,53-51,PNC Park,Final,Caleb Thielbar,Yohan Ramírez,Gavin Hollowell
+2026-07-25,22:40:00Z,N/1,Chicago Cubs,11,59-45,Pittsburgh Pirates,0,53-52,PNC Park,Final,Shota Imanaga,Paul Skenes,Javier Assad
+2026-07-26,17:35:00Z,N/1,Chicago Cubs,7,59-46,Pittsburgh Pirates,8,54-52,PNC Park,Final,Braxton Ashcraft,Jameson Taillon,Mason Montgomery
+2026-07-27,22:40:00Z,N/1,Arizona Diamondbacks,2,55-52,Pittsburgh Pirates,3,55-52,PNC Park,Final,Mason Montgomery,Taylor Clarke,
+2026-07-28,22:40:00Z,N/1,Arizona Diamondbacks,8,56-52,Pittsburgh Pirates,7,55-53,PNC Park,Final,Gerardo Carrillo,Wilber Dotel,
+2026-07-29,16:35:00Z,N/1,Arizona Diamondbacks,3,57-52,Pittsburgh Pirates,0,55-54,PNC Park,Final,Eduardo Rodriguez,Jared Jones,Brandyn Garcia
+2026-07-30,23:10:00Z,N/1,Pittsburgh Pirates,2,55-55,Cincinnati Reds,3,51-57,Great American Ball Park,Final,Emilio Pagán,Gregory Soto,
+2026-07-31,22:10:00Z,N/1,Pittsburgh Pirates,7,55-56,Cincinnati Reds,8,52-57,Great American Ball Park,Final,Emilio Pagán,Wilber Dotel,
+2026-08-01,22:40:00Z,N/1,Pittsburgh Pirates,4,56-56,Cincinnati Reds,1,52-58,Great American Ball Park,Final,Braxton Ashcraft,Andrew Abbott,Gregory Soto
+2026-08-02,17:40:00Z,N/1,Pittsburgh Pirates,2,56-57,Cincinnati Reds,10,53-58,Great American Ball Park,Final,Chase Burns,Mitch Keller,
+2026-08-03,23:40:00Z,N/1,Pittsburgh Pirates,4,57-57,Milwaukee Brewers,3,69-43,American Family Field,Final,Bubba Chandler,Brandon Sproat,Mason Montgomery
+2026-08-04,23:40:00Z,N/1,Pittsburgh Pirates,2,57-58,Milwaukee Brewers,4,70-43,American Family Field,Final,Logan Henderson,Jared Jones,Trevor Megill
+2026-08-05,23:40:00Z,N/1,Pittsburgh Pirates,2,57-59,Milwaukee Brewers,4,71-43,American Family Field,Final,Kyle Harrison,Paul Skenes,Trevor Megill
+2026-08-06,18:10:00Z,N/1,Pittsburgh Pirates,2,57-60,Milwaukee Brewers,5,72-43,American Family Field,Final,Dustin May,Braxton Ashcraft,Chad Patrick
+2026-08-07,22:40:00Z,N/1,New York Mets,6,51-66,Pittsburgh Pirates,4,57-61,PNC Park,Final,Zac Thornton,Carmen Mlodzinski,
+2026-08-08,22:40:00Z,N/1,New York Mets,0,51-67,Pittsburgh Pirates,9,58-61,PNC Park,Final,Bubba Chandler,Robert Stock,
+2026-08-09,17:35:00Z,N/1,New York Mets,11,52-67,Pittsburgh Pirates,1,58-62,PNC Park,Final,Sean Manaea,Jared Jones,
+2026-08-11,22:40:00Z,N/1,Pittsburgh Pirates,0,58-63,Miami Marlins,2,61-59,loanDepot park,Final,Eury Pérez,Paul Skenes,Pete Fairbanks
+2026-08-12,22:40:00Z,N/1,Pittsburgh Pirates,2,58-64,Miami Marlins,8,62-59,loanDepot park,Final,Janson Junk,Carmen Mlodzinski,
+2026-08-13,17:10:00Z,N/1,Pittsburgh Pirates,13,59-64,Miami Marlins,1,62-60,loanDepot park,Final,Braxton Ashcraft,Tyler Phillips,
+2026-08-14,22:40:00Z,N/1,Boston Red Sox,4,65-57,Pittsburgh Pirates,8,60-64,PNC Park,Final,Bubba Chandler,Jake Bennett,Mason Montgomery
+2026-08-15,23:15:00Z,N/1,Boston Red Sox,4,66-57,Pittsburgh Pirates,0,60-65,PNC Park,Final,Sonny Gray,Jared Jones,
+2026-08-16,17:35:00Z,N/1,Boston Red Sox,3,66-58,Pittsburgh Pirates,8,61-65,PNC Park,Final,Kirby Yates,Patrick Sandoval,
+2026-08-17,23:05:00Z,N/1,Detroit Tigers,8,61-64,Pittsburgh Pirates,5,61-66,PNC Park,Final,Framber Valdez,Carmen Mlodzinski,Kenley Jansen
+2026-08-18,22:40:00Z,N/1,Detroit Tigers,1,61-65,Pittsburgh Pirates,4,62-66,PNC Park,Final,Braxton Ashcraft,Keider Montero,Mason Montgomery
+2026-08-19,16:35:00Z,N/1,Detroit Tigers,3,61-66,Pittsburgh Pirates,4,63-66,PNC Park,Final,Mason Montgomery,Kenley Jansen,
+2026-08-21,02:10:00Z,N/1,Pittsburgh Pirates,4,63-67,Los Angeles Dodgers,5,78-51,UNIQLO Field at Dodger Stadium,Final,Evan Phillips,Gregory Soto,
+2026-08-22,23:15:00Z,N/1,Pittsburgh Pirates,3,63-68,Los Angeles Dodgers,4,79-51,UNIQLO Field at Dodger Stadium,Final,Tarik Skubal,Yohan Ramírez,Tanner Scott
+2026-08-23,20:10:00Z,N/1,Pittsburgh Pirates,0,63-69,Los Angeles Dodgers,4,80-51,UNIQLO Field at Dodger Stadium,Final,Blake Snell,Lake Bachar,
+2026-08-24,01:40:00Z,N/1,Pittsburgh Pirates,3,64-69,San Diego Padres,2,71-61,Petco Park,Final,Kirby Yates,Jeremiah Estrada,Yohan Ramírez
+2026-08-25,01:40:00Z,N/1,Pittsburgh Pirates,1,65-69,San Diego Padres,0,71-62,Petco Park,Final,Gregory Soto,Mason Miller,Mason Montgomery
+2026-08-26,20:10:00Z,N/1,Pittsburgh Pirates,0,65-70,San Diego Padres,3,72-62,Petco Park,Final,Randy Vásquez,Bubba Chandler,Bradgley Rodriguez
+2026-08-28,00:15:00Z,N/1,Pittsburgh Pirates,1,65-71,St. Louis Cardinals,4,68-68,Busch Stadium,Final,Quinn Mathews,Jared Jones,Ryne Stanek
+2026-08-29,18:15:00Z,N/1,Pittsburgh Pirates,6,66-71,St. Louis Cardinals,2,68-69,Busch Stadium,Final,Carmen Mlodzinski,Brycen Mautz,
+2026-08-30,18:15:00Z,N/1,Pittsburgh Pirates,5,67-71,St. Louis Cardinals,4,68-70,Busch Stadium,Final,Braxton Ashcraft,Matthew Liberatore,Mason Montgomery
+2026-09-01,22:40:00Z,N/1,San Francisco Giants,12,57-82,Pittsburgh Pirates,13,68-71,PNC Park,Final,Mason Montgomery,Carson Seymour,,Logan Webb,Paul Skenes
+2026-09-02,22:40:00Z,N/1,San Francisco Giants,5,58-82,Pittsburgh Pirates,4,68-72,PNC Park,Final,Jason Foley,Camilo Doval,Dylan Smith,Landen Roupp,Bubba Chandler
+2026-09-03,16:35:00Z,N/1,San Francisco Giants,2,58-83,Pittsburgh Pirates,5,69-72,PNC Park,Final,Khristian Curtis,Blade Tidwell,Mason Montgomery,Blade Tidwell,Lake Bachar
+2026-09-04,22:45:00Z,N/1,Los Angeles Angels,0,53-88,Pittsburgh Pirates,1,70-72,PNC Park,Final,Jared Jones,Ryan Johnson,Mason Montgomery,Ryan Johnson,Jared Jones
+2026-09-05,22:40:00Z,N/1,Los Angeles Angels,6,54-88,Pittsburgh Pirates,1,70-73,PNC Park,Final,Yusei Kikuchi,Braxton Ashcraft,,Yusei Kikuchi,Braxton Ashcraft
+2026-09-06,17:35:00Z,N/1,Los Angeles Angels,0,54-89,Pittsburgh Pirates,1,71-73,PNC Park,Final,Paul Skenes,Walbert Ureña,Mason Montgomery,Walbert Ureña,Paul Skenes
+2026-09-08,23:40:00Z,N/1,Pittsburgh Pirates,9,72-73,Chicago White Sox,3,75-69,Rate Field,Final,Bubba Chandler,Sean Burke,,Bubba Chandler,Sean Burke
+2026-09-09,23:40:00Z,N/1,Pittsburgh Pirates,4,73-73,Chicago White Sox,2,75-70,Rate Field,Final,Brandon Eisert,Davis Martin,Mason Montgomery,Lake Bachar,Davis Martin
+2026-09-10,23:40:00Z,N/1,Pittsburgh Pirates,2,74-73,Chicago White Sox,0,75-71,Rate Field,Final,Jared Jones,Erick Fedde,Mason Montgomery,Jared Jones,Hagen Smith
+2026-09-11,18:20:00Z,N/1,Pittsburgh Pirates,2,74-74,Chicago Cubs,12,82-66,Wrigley Field,Final,Shota Imanaga,Wilber Dotel,,Wilber Dotel,Shota Imanaga
+2026-09-12,18:20:00Z,N/1,Pittsburgh Pirates,3,74-75,Chicago Cubs,4,83-66,Wrigley Field,Final,Ryan Rolison,Gregory Soto,Ryan Zeferjahn,Paul Skenes,Clay Holmes
+2026-09-13,18:20:00Z,N/1,Pittsburgh Pirates,4,75-75,Chicago Cubs,3,83-67,Wrigley Field,Final,Bubba Chandler,Matthew Boyd,Mason Montgomery,Bubba Chandler,Matthew Boyd
+2026-09-15,22:40:00Z,N/1,Milwaukee Brewers,5,94-57,Pittsburgh Pirates,1,75-76,PNC Park,Final,Jacob Misiorowski,Lake Bachar,,Jacob Misiorowski,Lake Bachar
+2026-09-16,22:40:00Z,N/1,Milwaukee Brewers,5,95-57,Pittsburgh Pirates,4,75-77,PNC Park,Final,Antonio Senzatela,Carmen Mlodzinski,Trevor Megill,Logan Henderson,Jared Jones
+2026-09-17,16:35:00Z,N/1,Milwaukee Brewers,4,95-58,Pittsburgh Pirates,7,76-77,PNC Park,Final,Khristian Curtis,Kyle Harrison,Mason Montgomery,Kyle Harrison,Wilber Dotel
+2026-09-18,22:40:00Z,N/1,Kansas City Royals,5,67-87,Pittsburgh Pirates,8,77-77,PNC Park,Final,Yohan Ramírez,Nate Pearson,Gregory Soto,Randy Dobnak,Paul Skenes
+2026-09-19,22:40:00Z,N/1,Kansas City Royals,5,67-88,Pittsburgh Pirates,6,78-77,PNC Park,Final,Luke Weaver,Steven Cruz,Mason Montgomery,Noah Cameron,Bubba Chandler
+2026-09-20,17:35:00Z,N/1,Kansas City Royals,3,67-89,Pittsburgh Pirates,4,79-77,PNC Park,Final,Carmen Mlodzinski,Nate Pearson,Mason Montgomery,Michael Wacha,Lake Bachar
+2026-09-22,22:40:00Z,N/1,St. Louis Cardinals,0,76-81,Pittsburgh Pirates,2,80-77,PNC Park,Final,Jared Jones,Andre Pallante,Gregory Soto,Andre Pallante,Jared Jones
+2026-09-23,22:40:00Z,N/1,St. Louis Cardinals,5,77-81,Pittsburgh Pirates,1,80-78,PNC Park,Final,Matthew Liberatore,Brandon Eisert,,Matthew Liberatore,Lake Bachar
+2026-09-24,16:35:00Z,N/1,St. Louis Cardinals,1,77-82,Pittsburgh Pirates,2,81-78,PNC Park,Final,Luke Weaver,Ryne Stanek,Mason Montgomery,Kyle Leahy,Paul Skenes
+2026-09-25,22:40:00Z,N/1,Pittsburgh Pirates,7,81-79,Detroit Tigers,8,75-85,Comerica Park,Final,Jackson Jobe,Bubba Chandler,Kenley Jansen,Bubba Chandler,Jackson Jobe
+2026-09-26,17:10:00Z,N/1,Pittsburgh Pirates,3,81-80,Detroit Tigers,4,76-85,Comerica Park,Final,Jacob Waguespack,Mason Montgomery,,Kirby Yates,Justin Verlander
+2026-09-27,19:10:00Z,N/1,Pittsburgh Pirates,4,82-80,Detroit Tigers,2,76-86,Comerica Park,Final,Lake Bachar,River Ryan,Mason Montgomery,Jared Jones,River Ryan
+`;
+const HR={"2026-09-08": [{"n": "Rafael Flores Jr.", "t": "Pittsburgh Pirates", "c": 8}, {"n": "Kyle Teel", "t": "Chicago White Sox", "c": 4}], "2026-09-09": [{"n": "Esmerlyn Valdez", "t": "Pittsburgh Pirates", "c": 17}, {"n": "Munetaka Murakami", "t": "Chicago White Sox", "c": 31}], "2026-09-10": [{"n": "Oneil Cruz", "t": "Pittsburgh Pirates", "c": 18}], "2026-09-11": [{"n": "Bryan Reynolds", "t": "Pittsburgh Pirates", "c": 17}, {"n": "Alex Bregman", "t": "Chicago Cubs", "c": 25}], "2026-09-12": [{"n": "Michael Busch", "t": "Chicago Cubs", "c": 19}, {"n": "Pedro Ramírez", "t": "Chicago Cubs", "c": 6}, {"n": "Ryan O'Hearn", "t": "Pittsburgh Pirates", "c": 18}], "2026-09-13": [{"n": "Miguel Amaya", "t": "Chicago Cubs", "c": 6}]};
+// season totals right after each game (from that game's box score): wins for W, losses for L, saves for SV
+const DEC={"2026-09-08": {"W": 7, "L": 7}, "2026-09-09": {"W": 3, "L": 7, "S": 11}, "2026-09-10": {"W": 4, "L": 9, "S": 12}, "2026-09-11": {"W": 10, "L": 5}, "2026-09-12": {"W": 9, "L": 5, "S": 6}, "2026-09-13": {"W": 8, "L": 5, "S": 13}};
+// probable starters' W-L entering the preview date (Sep 14), all teams combined
+const PREC={"Lake Bachar": "1-3", "Jared Jones": "4-6", "Wilber Dotel": "1-5", "Paul Skenes": "10-11", "Bubba Chandler": "8-9", "Kirby Yates": "2-5", "Jacob Misiorowski": "14-5", "Logan Henderson": "10-3", "Kyle Harrison": "10-4", "Randy Dobnak": "3-4", "Noah Cameron": "9-8", "Michael Wacha": "9-8", "Andre Pallante": "12-6", "Matthew Liberatore": "5-14", "Kyle Leahy": "10-4", "Jackson Jobe": "2-2", "Justin Verlander": "0-1", "River Ryan": "0-0"};
+const cnt=v=>v==null?"":` <span class="ct">(${v})</span>`;
+const TODAY="2026-09-14";
+const PIT="Pittsburgh Pirates";
+
+const two=new Set(["Red Sox","White Sox","Blue Jays"]);
+const nick=n=>{if(n==="Athletics")return n;const p=n.split(" ");const t=p.slice(-2).join(" ");return two.has(t)?t:p[p.length-1]};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tz="America/New_York";
+const fDate=new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"short",month:"short",day:"numeric"});
+const fDay=new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"long",month:"long",day:"numeric"});
+const fTime=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"});
+const fKey=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit"});
+const rec=s=>{const[a,b]=s.split("-").map(Number);return{w:a,l:b}};
+
+// parse
+let gm=0,streak={t:"",n:0};
+const G=CSV.trim().split("\n").map((line,i)=>{
+  const v=line.split(",");
+  const ts=new Date(v[1].includes("T")?v[1]:`${v[0]}T${v[1]}`);
+  const g={id:"g"+i,ts,key:fKey.format(ts),dh:v[2][0]!=="N"?+v[2].split("/")[1]:0,
+    away:v[3],as:v[4]===""?null:+v[4],arec:v[5],home:v[6],hs:v[7]===""?null:+v[7],hrec:v[8],
+    venue:v[9],status:v[10],W:v[11],L:v[12],S:v[13],ap:v[14]||"",hp:v[15]||""};
+  g.atHome=g.home===PIT;g.opp=g.atHome?g.away:g.home;
+  g.final=g.status==="Final";
+  if(g.final){
+    gm++;g.n=gm;
+    const pr=g.atHome?g.hs:g.as,or=g.atHome?g.as:g.hs;g.r=pr;g.ra=or;g.win=pr>or;
+    g.prec=g.atHome?g.hrec:g.arec;
+    const t=g.win?"W":"L";streak=streak.t===t?{t,n:streak.n+1}:{t,n:1};g.strk=t+streak.n;
+    // records entering the game
+    const aw=g.as>g.hs,ar=rec(g.arec),hr=rec(g.hrec);
+    g.arecIn=aw?`${ar.w-1}-${ar.l}`:`${ar.w}-${ar.l-1}`;
+    g.hrecIn=aw?`${hr.w}-${hr.l-1}`:`${hr.w-1}-${hr.l}`;
+  }
+  g.played=g.final&&g.key<=TODAY;
+  return g;
+});
+const played=G.filter(g=>g.played);
+const last=played[played.length-1];
+document.getElementById("rec").textContent=`Record ${last.prec}`;
+
+const addDays=(k,n)=>{const d=new Date(k+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const MONTHS=[{id:"4",label:"March / April",test:k=>k<"2026-05-01"},{id:"5",label:"May"},{id:"6",label:"June"},{id:"7",label:"July"},{id:"8",label:"August"},{id:"9",label:"September"}];
+MONTHS.forEach(m=>{if(!m.test)m.test=k=>+k.slice(5,7)===+m.id});
+const VIEWS=[{id:"season",label:"Full season"},{id:"last7",label:"Last 7 days"},{id:"month",label:"Month"},{id:"next7",label:"Next 7 days"},{id:"next14",label:"Next 14 days"}];
+const st={view:"month",month:"9",sel:new Set(),anchor:null};
+try{const v=localStorage.getItem("pghSchedView");if(v&&VIEWS.some(x=>x.id===v))st.view=v;const m=localStorage.getItem("pghSchedMonth");if(m&&MONTHS.some(x=>x.id===m))st.month=m}catch(e){}
+
+document.getElementById("tabs").innerHTML=VIEWS.map(v=>`<button class="tab" role="tab" id="tab-${v.id}" data-v="${v.id}">${v.label}</button>`).join("");
+const mSel=document.getElementById("mSel");
+mSel.innerHTML=MONTHS.map(m=>`<option value="${m.id}">${m.label}</option>`).join("");
+
+function wl(list){const f=list.filter(g=>g.played);const w=f.filter(g=>g.win).length;return{w,l:f.length-w,n:f.length}}
+function nameRec(team,r){return `${esc(nick(team))}<small>${esc(r)}</small>`}
+
+// ---------- table (season / month)
+function tableView(list){
+  let todayDone=false;
+  const rows=list.map(g=>{
+    let pre="";
+    if(!todayDone&&g.key>TODAY){todayDone=true;pre=`<tr class="today"><td colspan="12">Today · ${fDate.format(new Date(TODAY+"T16:00:00Z"))}</td></tr>`}
+    const date=fDate.format(g.ts)+(g.dh?` (${g.dh})`:"");
+    const at=g.atHome?"":"@";
+    if(!g.final) return pre+`<tr class="pp" data-id="${g.id}"><td class="n"></td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td colspan="8">${esc(g.status)}</td></tr>`;
+    if(!g.played){
+      const pp=g.atHome?[g.hp,g.ap]:[g.ap,g.hp];
+      return pre+`<tr class="up" data-id="${g.id}"><td class="n">${g.n}</td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td colspan="5" class="when">${fTime.format(g.ts)} · <span class="dim">${esc(g.venue)}</span></td><td colspan="3" class="p">${pp[0]?esc(pp[0])+" vs. "+esc(pp[1]):"Probables TBD"}</td></tr>`;
+    }
+    return pre+`<tr data-id="${g.id}"><td class="n">${g.n}</td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td class="res ${g.win?"w":"l"}">${g.win?"W":"L"}</td><td class="n">${g.r}</td><td class="n">${g.ra}</td><td class="n">${esc(g.prec)}</td><td>${g.strk}</td><td class="p">${esc(g.W)}</td><td class="p">${esc(g.L)}</td><td class="p">${esc(g.S)}</td></tr>`;
+  }).join("");
+  return `<div class="scroll"><table id="tbl"><thead><tr><th class="n">Gm</th><th>Date</th><th></th><th>Opp</th><th>W/L</th><th class="n">R</th><th class="n">RA</th><th class="n">W-L</th><th>Strk</th><th>Win</th><th>Loss</th><th>Save</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+// ---------- cards (7 / 14 day views)
+function card(g){
+  const head=`<div class="chead"><b>${fDate.format(g.ts)} · ${g.played?"Final":fTime.format(g.ts)+" ET"}${g.dh?` · Gm ${g.dh}`:""}</b><span>${esc(g.venue)}</span></div>`;
+  if(g.played){
+    const aw=g.as>g.hs;
+    const hrs=(HR[g.key]||[]);
+    const hrLine=side=>{const team=side==="a"?g.away:g.home;const l=hrs.filter(h=>h.t===team);if(!l.length)return"";
+      const c={};l.forEach(h=>c[h.n]=(c[h.n]||0)+1);return `<b>${esc(nick(team))}:</b> `+Object.entries(c).map(([n,k])=>{const h=l.filter(x=>x.n===n).pop();return esc(n)+(h.c!=null?cnt(h.c):k>1?` (${k})`:"")}).join(", ")};
+    const hrTxt=[hrLine("a"),hrLine("h")].filter(Boolean).join(" · ")||"None";
+    return `<article class="card${g.atHome?" home":""}">${head}
+      <div class="teams"><div class="tm ${aw?"":"lose"}">${nameRec(g.away,g.arec)}</div><div class="sc ${aw?"":"lose"}">${g.as}</div>
+      <div class="tm ${aw?"lose":""}">${nameRec(g.home,g.hrec)}</div><div class="sc ${aw?"lose":""}">${g.hs}</div></div>
+      <dl class="pit"><dt>W</dt><dd>${esc(g.W)}${cnt((DEC[g.key]||{}).W)}</dd><dt>L</dt><dd>${esc(g.L)}${cnt((DEC[g.key]||{}).L)}</dd>${g.S?`<dt>SV</dt><dd>${esc(g.S)}${cnt((DEC[g.key]||{}).S)}</dd>`:""}<dt>HR</dt><dd>${hrTxt}</dd></dl></article>`;
+  }
+  const ar=g.final?g.arecIn:g.arec,hr=g.final?g.hrecIn:g.hrec;
+  return `<article class="card${g.atHome?" home":""}">${head}
+    <div class="teams"><div class="tm">${nameRec(g.away,ar)}</div><div class="sc"></div><div class="tm">@ ${nameRec(g.home,hr)}</div><div class="sc"></div></div>
+    <dl class="pit"><dt>${esc(nick(g.away))}</dt><dd>${g.ap?esc(g.ap)+(PREC[g.ap]?` <span class="ct">(${esc(PREC[g.ap])})</span>`:""):"TBD"}</dd><dt>${esc(nick(g.home))}</dt><dd>${g.hp?esc(g.hp)+(PREC[g.hp]?` <span class="ct">(${esc(PREC[g.hp])})</span>`:""):"TBD"}</dd></dl></article>`;
+}
+function cardsView(list,from,to){
+  if(!list.length)return `<div class="empty">No Pirates games between ${fDate.format(new Date(from+"T16:00:00Z"))} and ${fDate.format(new Date(to+"T16:00:00Z"))}.</div>`;
+  return `<div class="cards">${list.map(card).join("")}</div>`;
+}
+
+function render(){
+  VIEWS.forEach(v=>document.getElementById("tab-"+v.id).setAttribute("aria-selected",v.id===st.view));
+  document.getElementById("month").classList.toggle("on",st.view==="month");
+  mSel.value=st.month;const mi=MONTHS.findIndex(m=>m.id===st.month);
+  document.getElementById("mPrev").disabled=mi===0;document.getElementById("mNext").disabled=mi===MONTHS.length-1;
+  const sum=document.getElementById("sum"),view=document.getElementById("view");
+  const fmt=k=>fDate.format(new Date(k+"T16:00:00Z"));
+  if(st.view==="season"||st.view==="month"){
+    const m=MONTHS[mi];const list=st.view==="season"?G:G.filter(g=>m.test(g.key));
+    const r=wl(list),left=list.filter(g=>g.final&&!g.played).length;
+    sum.innerHTML=`<h2>${st.view==="season"?"2026 season":esc(m.label)}</h2><span><b>${r.w}–${r.l}</b> in ${r.n} games played</span>${left?`<span><b>${left}</b> left to play</span>`:""}<span><b>${wl(list.filter(g=>g.atHome)).w}–${wl(list.filter(g=>g.atHome)).l}</b> home · <b>${wl(list.filter(g=>!g.atHome)).w}–${wl(list.filter(g=>!g.atHome)).l}</b> away</span>`;
+    view.innerHTML=tableView(list);
+  }else{
+    let from,to;
+    if(st.view==="last7"){from=addDays(TODAY,-7);to=addDays(TODAY,-1)}
+    else{from=addDays(TODAY,1);to=addDays(TODAY,st.view==="next7"?7:14)}
+    const list=G.filter(g=>g.final&&g.key>=from&&g.key<=to);
+    const h=list.filter(g=>g.atHome).length;
+    if(st.view==="last7"){const r=wl(list);sum.innerHTML=`<h2>Last 7 days</h2><span>${fmt(from)} – ${fmt(to)}</span><span><b>${r.w}–${r.l}</b> · ${list.reduce((a,g)=>a+g.r,0)} runs scored, ${list.reduce((a,g)=>a+g.ra,0)} allowed</span>`}
+    else sum.innerHTML=`<h2>${st.view==="next7"?"Next 7 days":"Next 14 days"}</h2><span>${fmt(from)} – ${fmt(to)}</span><span><b>${list.length}</b> games · ${h} home, ${list.length-h} away</span>`;
+    view.innerHTML=cardsView(list,from,to);
+  }
+  paintSel();
+}
+function save(){try{localStorage.setItem("pghSchedView",st.view);localStorage.setItem("pghSchedMonth",st.month)}catch(e){}}
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;st.view=b.dataset.v;save();render()});
+mSel.addEventListener("change",()=>{st.month=mSel.value;save();render()});
+document.getElementById("mPrev").addEventListener("click",()=>{const i=MONTHS.findIndex(m=>m.id===st.month);if(i>0){st.month=MONTHS[i-1].id;save();render()}});
+document.getElementById("mNext").addEventListener("click",()=>{const i=MONTHS.findIndex(m=>m.id===st.month);if(i<MONTHS.length-1){st.month=MONTHS[i+1].id;save();render()}});
+
+// ---------- row highlighting
+function paintSel(){document.querySelectorAll("#tbl tbody tr[data-id]").forEach(tr=>tr.classList.toggle("sel",st.sel.has(tr.dataset.id)))}
+const order=()=>[...document.querySelectorAll("#tbl tbody tr[data-id]")].map(t=>t.dataset.id);
+const span=(a,b)=>{const o=order(),i=o.indexOf(a),j=o.indexOf(b);return i<0||j<0?[b]:o.slice(Math.min(i,j),Math.max(i,j)+1)};
+let drag=null;
+const view=document.getElementById("view");
+view.addEventListener("pointerdown",e=>{
+  const tr=e.target.closest("#tbl tbody tr[data-id]");if(!tr||e.button!==0)return;
+  const id=tr.dataset.id,add=e.ctrlKey||e.metaKey;
+  if(e.pointerType!=="mouse"){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paintSel();return}
+  e.preventDefault();
+  if(e.shiftKey&&st.anchor){const b=add?new Set(st.sel):new Set();span(st.anchor,id).forEach(x=>b.add(x));st.sel=b;paintSel();return}
+  if(add){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paintSel();return}
+  drag={start:id,moved:false,off:st.sel.size===1&&st.sel.has(id)};st.sel=new Set([id]);st.anchor=id;paintSel();
+});
+view.addEventListener("pointerover",e=>{if(!drag)return;const tr=e.target.closest("#tbl tbody tr[data-id]");if(!tr)return;if(tr.dataset.id!==drag.start)drag.moved=true;st.sel=new Set(span(drag.start,tr.dataset.id));paintSel()});
+window.addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.off){st.sel.clear();st.anchor=null;paintSel()}drag=null});
+
+// ---------- menu
+const btn=document.getElementById("menuBtn");
+function closeMenu(){document.body.classList.remove("open");btn.setAttribute("aria-expanded","false");btn.focus()}
+btn.addEventListener("click",()=>{document.body.classList.add("open");btn.setAttribute("aria-expanded","true");document.querySelector(".drawer a").focus()});
+document.getElementById("scrim").addEventListener("click",closeMenu);
+document.querySelectorAll(".drawer a[href='#']").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(a.hasAttribute("aria-current"))closeMenu()}));
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(document.body.classList.contains("open"))closeMenu();else{st.sel.clear();st.anchor=null;paintSel()}});
+
+render();
+}
+</script>
+</body>
+</html>

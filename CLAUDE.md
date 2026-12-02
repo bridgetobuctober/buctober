@@ -1,0 +1,144 @@
+# Pirates Stats App
+
+A lightweight, ad-free Pittsburgh Pirates stats app for Windows. The owner streams live, and the MLB website's ads and video slow his PC enough to make his camera lag, so this app must stay **light**: plain HTML/CSS/JS, no frameworks, no build step, no ads, no autoplaying media.
+
+Built as a preview in Claude (chat) on Dec 1–2, 2026. **Next phase: make every page pull live data from the MLB Stats API** (see "Live data plan" below).
+
+## Files
+
+| File | View |
+|---|---|
+| `hitting.html` | Hitting stats (start page) |
+| `pitching.html` | Pitching stats |
+| `schedule.html` | Schedule |
+| `roster.html` | Roster (depth chart, 40-man, active, transactions) |
+| `standings.html` | NL standings |
+| `Pirates Stats.cmd` | Launcher: opens `hitting.html` in an Edge `--app` window with its own profile (`%LOCALAPPDATA%\PiratesStatsApp`), so it has no tabs, extensions or address bar |
+
+Each page is a single self-contained HTML file with inline CSS and JS. The data is currently **embedded** as JS arrays or CSV strings (a snapshot pulled Dec 1, 2026). The menu links between pages with relative `href`s and opens them in the same window.
+
+## Design rules (owner's choices, keep them)
+
+- **Background** `#333333`; **text** `#DDDDDD`.
+- **Gold `#997E3B`** is the main accent: rules under headers, active tabs and buttons, sort arrows, labels.
+- **Red `#AB1E2E`** is for very light, sparing use only ("a little goes a long way"). Current uses:
+  - a 2px underline on the team leader in each stat column
+  - the "Today" line in the schedule table
+  - the wild card cut line
+  - "No longer on 40-man" tags
+- Supporting greys: line `#454545`, alternate row `#383838`, bar/header `#2b2b2b`, dim text `#9a9a9a`. Dark theme only.
+- **Fonts** (Google Fonts): Barlow Condensed 700 for titles, Barlow Semi Condensed for numbers and tables (`tabular-nums`), Barlow for body text. Owner wants clean, not generic, and nothing that looks AI-made.
+- **Header**: sticky bar with a ☰ menu button on the left, page title ("**Pirates** Hitting" with "Pirates" in gold), and an as-of note on the right.
+- **Menu** (slide-out drawer), in this order: Hitting stats, Pitching stats, Hitting splits (Soon), Pitching splits (Soon) | Roster, Schedule, Standings | About (Soon). Standings replaced "Latest news".
+- **Row highlighting**, the same on every table:
+  - Clicking a row turns it gold with black text.
+  - Dragging across rows highlights a range; Ctrl-click toggles one row; Shift-click highlights a range from the last row picked.
+  - Clicking the only highlighted row clears it; Esc clears.
+  - On touch devices, a tap toggles a row.
+  - Highlights are keyed by player or team name, so they carry across tabs and re-sorts.
+- **Filter + Clear** (hitting and pitching pages): when rows are highlighted, a bar shows "N highlighted · Filter · Clear". Filter shows only the highlighted players, across time-frame tabs, until Clear or Esc.
+- **Sortable columns** on the stat pages: click a header to sort; the first click shows the "best" values first (lowest ERA/WHIP/FIP/BB%/IRS%, highest everything else); a second click flips it.
+- Tables scroll sideways on narrow screens, with a sticky first (name) column.
+- **Avoid a CSS class named `sel` on anything except highlighted rows.** A dropdown label once used `.sel` and broke row highlighting; dropdown labels now use `.dd`.
+
+## Pages
+
+### Hitting (`hitting.html`)
+- **Time-frame tabs:** 2026 (season) | Past week (last 7 days) | Last 15 games (the team's last 15 games) | Last 90 days. There is also a Min PA dropdown.
+- **Standard table:** Player, Pos, G, PA, AB, R, H, 2B, 3B, HR, RBI, BB, SO, SB, CS, AVG, OBP, SLG, OPS, plus a totals row.
+- **Advanced table:** PA, BB%, K%, BB/K, ISO, BABIP, wOBA (estimated, using linear weights .69 uBB / .72 HBP / .88 1B / 1.25 2B / 1.59 3B / 2.04 HR), XBH, TB, AB/HR, HBP, SB%, P/PA.
+- All rates are computed from counting stats, so the shorter time frames work the same way.
+- **Future:** Baseball Savant / Statcast section below Advanced.
+
+### Pitching (`pitching.html`)
+- Same tabs as hitting, plus All | Starters | Relievers buttons and a Min IP dropdown.
+- **Role rule:** SP if games started ≥ half of games in that time frame, otherwise RP; position players who pitched are POS.
+- **Standard table:** W, L, ERA, G, GS, SV, HLD, BS, IP, H, R, ER, HR, BB, SO, HBP, WHIP.
+- **Advanced table:** IP, BF, K%, BB%, K-BB%, K/9, BB/9, HR/9, H/9, K/BB, FIP (constant 3.10), BABIP (ignores sacrifices), GO/AO, Strike%, P/IP.
+- **Relievers only:** also IR, IRS, IRS% (`inheritedRunners`, `inheritedRunnersScored`).
+- IP comes from the API as a string like `"150.1"`; convert it to outs for any math.
+
+### Schedule (`schedule.html`)
+- **Tabs:** Full season | Last 7 days | Month (dropdown plus ‹ › arrows; March is folded into April like Baseball-Reference) | Next 7 days | Next 14 days.
+- **Full season and Month:** a Baseball-Reference-style table with Gm#, Date, @, Opp, W/L, R, RA, W-L, Streak, Win, Loss, Save.
+  - Upcoming rows show time (ET), ballpark and probables instead.
+  - A red "Today" divider separates played and upcoming games.
+  - Postponed games are dimmed rows.
+- **Last 7 days cards:** final score, team records, W/L/SV pitchers and every HR.
+  - Each name has a season-total count right after that game: `W Bubba Chandler (8)`, `SV Mason Montgomery (13)`, `HR Ryan O'Hearn (18)`.
+- **Next 7 and Next 14 days cards:** teams with records entering the game, ballpark, time (ET), and probables with W-L in parentheses.
+- A gold left edge on a card marks a home game.
+- **Preview hack:** `TODAY` is hard-coded to `2026-09-14` so the past and future views have content. Live version: use the real date.
+
+### Roster (`roster.html`)
+- **Tabs:** Depth chart (default) | 40-man roster | Active roster | Transactions. No coaches tab and no non-roster tab (the owner may add NRI in spring).
+- **Position players always come before pitchers.**
+- **Depth chart:** position cards laid out on a faint diamond (LF CF RF / SS 2B / 3B 1B / DH C).
+  - The starter is listed first in bold; each player shows jersey number and B/T (from the 40-man roster).
+  - Rotation and Bullpen cards go below the field.
+  - The diamond collapses to a grid, then a single column, on smaller screens.
+- **40-man roster:** grouped Catchers / Infielders / Outfielders / Pitchers; columns #, Name, Pos, B/T, Ht, Wt, Age, Born, MLB debut.
+- **Active roster:** in the offseason this shows the final active roster of the season. Players no longer on the 40-man get a red tag.
+- **Transactions:**
+  - **Lately:** a plain-English summary of the last 14 days, generated by rules in JS (trades, MLB vs minor-league signings, selections, DFAs, departures, waiver claims, and "N smaller moves"). If there are no moves, it says it's been quiet.
+  - **Log:** type chips (All | Trades | Signings | Roster moves), a month dropdown (Last 30 days, each month of the season newest first, All of the year), and a player dropdown.
+  - Picking a player switches the month to the whole year.
+  - Identical repeat entries are deduped, and the team-wide jersey swaps (42 on Jackie Robinson Day, 21 on Roberto Clemente Day) are collapsed to one line each.
+
+### Standings (`standings.html`)
+- **NL Central** on top, then the **NL Wild Card** (12 non-division leaders, with a red cut line after 3rd).
+- **View buttons:** All | Standard (default) | Expanded. The choice is remembered in `localStorage`.
+- **Standard columns:** Team, W, L, PCT, GB (WCGB in the wild card table), L10, STRK, RS, RA, DIFF, HOME, AWAY, ≥ .500.
+- **Expanded columns:** X-W/L, 1-RUN, EXTRA, DAY, NIGHT, GRASS, TURF, vs LHP, vs RHP, EAST, CENT, WEST, INTER. The Expanded view keeps Team, W and L.
+- The Pirates row has a gold left edge. Clinch letters: z, y, w, e.
+
+## MLB Stats API (`https://statsapi.mlb.com`)
+
+The Pirates' `teamId` is **134**. The NL's `leagueId` is **104**. Opponents used so far: MIL 158, KC 118, STL 138, DET 116.
+
+| Need | Endpoint |
+|---|---|
+| Season hitting/pitching by player | `/api/v1/stats?stats=season&group=hitting\|pitching&season=YYYY&teamId=134&playerPool=ALL&limit=80` |
+| Date-range splits | same, with `stats=byDateRange&startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` |
+| Last 15 games | find the team's last 15 game dates from the schedule, then use `byDateRange` from the first of them to today |
+| Schedule with results | `/api/v1/schedule?sportId=1&teamId=134&season=YYYY&gameType=R&startDate=…&endDate=…&hydrate=decisions,venue,probablePitcher` |
+| HRs in a game | `hydrate=scoringplays` on the schedule, or the game's boxscore |
+| Season totals as of a game (W/L/SV/HR counts) | `/api/v1/game/{gamePk}/boxscore`: each player's `seasonStats` |
+| Probable pitcher records | try `hydrate=probablePitcher(stats(group=pitching,type=season))` on the schedule (not yet verified) |
+| Depth chart / 40-man / active | `/api/v1/teams/134/roster?rosterType=depthChart\|40Man\|active&hydrate=person` (add `&date=YYYY-MM-DD` for a specific day) |
+| Transactions | `/api/v1/transactions?teamId=134&startDate=…&endDate=…` |
+| Standings and expanded splits | `/api/v1/standings?leagueId=104&season=YYYY&standingsTypes=regularSeason&hydrate=team` (`records.splitRecords`: home, away, lastTen, oneRun, extraInning, day, night, grass, turf, left, right, winners, xWinLoss; plus `divisionRecords` and `leagueRecords`) |
+| Wild card order | same, with `standingsTypes=wildCard` |
+
+### Gotchas we hit
+- **Team-scoped stats exclude time with other teams.** `teamId=134` stats only cover the player's games as a Pirate. For a pitcher's record next to his name (probables, W/L counts), use all-team season stats; the boxscore's `seasonStats` gives this. Example: Lake Bachar was 0-1 as a Pirate but 1-3 overall including Miami.
+- **Records in the schedule are after-game records.** `leagueRecord` on a finished game already includes that game. For "record entering the game", subtract the result.
+- **Game times are UTC.** `gameDate` is UTC (a 7:10 PM CT game shows as the next day). Use `officialDate` for the date and convert times to America/New_York.
+- **Postponed games** show up as their own entries with the makeup game listed separately; don't number them as games.
+- **Rosters change shape by season.**
+  - The depth chart lists the bullpen under position `P` and the rotation under `SP`; there is no separate closer slot.
+  - In the offseason the active roster is the last one from the season, and it can include departed players.
+- **Transactions need cleanup.** The feed includes many minor-league moves, exact duplicates (same text, different ids), and about 30 identical number-change rows on jersey days. Busy months (February, July) have 80–175 entries.
+- **Check totals after any pull.**
+  - Pitcher W and L should equal the team's record.
+  - GS should equal games played.
+  - Home + away (and day + night, L + R, divisions + interleague) should equal W-L.
+  - The Pirates' RS and RA should match the sum of their schedule scores.
+
+## Live data plan (next step)
+
+1. Replace the embedded arrays in each page with `fetch()` calls to the endpoints above when the page loads, and compute everything client-side the same way it is now.
+2. **First, check that `fetch` to statsapi.mlb.com works from a `file://` page** (origin `null`) in the Edge app window. The API is public, so it should send permissive CORS headers. If it doesn't, either:
+   - run a tiny local server (e.g. `python -m http.server`) from the launcher, or
+   - add a one-click Python script that downloads JSON into a `data/` folder that the pages read.
+3. Add a refresh button and an "updated N min ago" note on each page.
+4. Cache the last good response in `localStorage`, so the page shows data when offline or when the API errors, with a note that it's stale.
+5. Use the real date for "today" (schedule views, Lately window, Last 30 days).
+6. Keep the pages light: fetch only what the current view needs, and don't poll constantly. A manual refresh, plus optionally every few minutes during a live game, is enough.
+7. After the switch, re-run the total checks above against the live responses.
+
+## Owner's wish list / later
+- Pitching splits and Hitting splits pages; About page.
+- Baseball Savant data under the hitting (and maybe pitching) tables.
+- Non-roster invitee tab on Roster during spring training.
+- He may trim the advanced columns later to the stats he cares about most.
