@@ -11,6 +11,7 @@ Built as a preview in Claude (chat) on Dec 1–2, 2026. **Next phase: make every
 | `hitting.html` | Hitting stats (start page) |
 | `pitching.html` | Pitching stats |
 | `hitting-splits.html` | Hitting splits: combine any number of split dropdowns (**live** from the API) |
+| `pitching-splits.html` | Pitching splits: the same, from the pitchers' side (**live** from the API) |
 | `schedule.html` | Schedule |
 | `roster.html` | Roster (depth chart, 40-man, active, transactions) |
 | `standings.html` | NL standings |
@@ -31,7 +32,7 @@ Each page is a single self-contained HTML file with inline CSS and JS. The data 
 - Supporting greys: line `#454545`, alternate row `#383838`, bar/header `#2b2b2b`, dim text `#9a9a9a`. Dark theme only.
 - **Fonts** (Google Fonts): Barlow Condensed 700 for titles, Barlow Semi Condensed for numbers and tables (`tabular-nums`), Barlow for body text. Owner wants clean, not generic, and nothing that looks AI-made.
 - **Header**: sticky bar with a ☰ menu button on the left, page title ("**Pirates** Hitting" with "Pirates" in gold), and an as-of note on the right.
-- **Menu** (slide-out drawer), in this order: Hitting stats, Pitching stats, Hitting splits, Pitching splits (Soon) | Roster, Schedule, Standings | About (Soon). Standings replaced "Latest news".
+- **Menu** (slide-out drawer), in this order: Hitting stats, Pitching stats, Hitting splits, Pitching splits | Roster, Schedule, Standings | About (Soon). Standings replaced "Latest news".
 - **Row highlighting**, the same on every table:
   - Clicking a row turns it gold with black text.
   - Dragging across rows highlights a range; Ctrl-click toggles one row; Shift-click highlights a range from the last row picked.
@@ -69,6 +70,18 @@ Each page is a single self-contained HTML file with inline CSS and JS. The data 
   - A strike-'em-out-throw-'em-out runner is charged with a CS.
   - In at-bat splits G counts games with a PA in that split; MLB shows R/SB/CS as 0 there, but this page counts them in the situation they happened.
   - Known small gaps: season CS 27 vs MLB 29; one bench player's G (Callihan 37 vs 40).
+
+### Pitching splits (`pitching-splits.html`)
+- Same idea and engine as Hitting splits, read from the Pirates pitchers' side: one record per batter faced (plus runs charged, and pitches/outs outside a finished PA). Separate cache: `pghPSplits:YYYY` (its own `VER`), dropdowns in `pghPSplitF`.
+- **Dropdowns:** Game (same as hitting) | Outing: Role (as starter / as reliever, per outing), Days of rest (from his previous Pirates outing: none, 1–4, 5+), Part of outing (first inning pitched, first batter faced), Pitch count (1–15 … 121+, first 75 / 76+, first 100 / 101+) | At-Bat: Batter (vs. L/R), Batting order (opponent's slot), Score, Inning, Outs, Runners, Count (pitcher ahead/behind).
+- Same Standard and Advanced columns as the pitching page, plus opponents' AVG/OBP/SLG/OPS in Advanced; IR/IRS/IRS% appear when As reliever is picked. Role column = season role (SP if GS ≥ half of G; POS from the player's `primaryPosition`).
+- W, L, SV, HLD, BS, GS and IR/IRS come from each game's boxscore pitching line, so they only show without at-bat splits (otherwise "—").
+- **Checked against MLB's pitching splits for 2026:** season, home, as starter and as reliever match on every stat for every pitcher. In at-bat splits BF, H, HR, BB, SO match; outs are within ~0.5%.
+  - Runs are charged to `runners[].details.responsiblePitcher`, earned from `details.earned`.
+  - GO/AO = balls in play that weren't hits (outs, fielder's choices and errors), split by `hitData.trajectory` (anything with "ground" is a GO).
+  - Pitches are credited to whoever was on the mound when thrown (pitching changes can come mid at-bat).
+  - MLB's "first batter" split covers every outing, starters included. MLB's count splits count pitches *at* that count, so P/IP there differs; PA stats match.
+  - Days of rest can't be checked (MLB returns nothing for `dr1`–`dr5` at team level) and only counts Pirates outings.
 
 ### Pitching (`pitching.html`)
 - Same tabs as hitting, plus All | Starters | Relievers buttons and a Min IP dropdown.
@@ -168,7 +181,7 @@ The Pirates' `teamId` is **134**. The NL's `leagueId` is **104**. Opponents used
 7. After the switch, re-run the total checks above against the live responses.
 
 ## Owner's wish list / later
-- Pitching splits page (can reuse the hitting-splits record builder from the pitcher's side); About page.
+- About page.
 - Baseball Savant data under the hitting (and maybe pitching) tables.
 - Non-roster invitee tab on Roster during spring training.
 - He may trim the advanced columns later to the stats he cares about most.
