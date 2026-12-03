@@ -15,8 +15,10 @@ Built as a preview in Claude (chat) on Dec 1–2, 2026. **Next phase: make every
 | `schedule.html` | Schedule |
 | `roster.html` | Roster (depth chart, 40-man, active, transactions) |
 | `standings.html` | NL standings |
+| `prospects.html` | MLB Pipeline's Pirates Top 30 prospects (reads `data/prospects.js`) |
+| `update-prospects.ps1` | Downloads the prospect lists into `data/prospects.js` (the launcher runs it once a day) |
 | `game.html` | One game: Box score, Plays, Videos, Recap (opened from the schedule; **already live** from the API) |
-| `Pirates Stats.cmd` | Launcher: opens `hitting.html` in an Edge `--app` window with its own profile (`%LOCALAPPDATA%\PiratesStatsApp`), so it has no tabs, extensions or address bar |
+| `Pirates Stats.cmd` | Launcher: opens `hitting.html` in an Edge `--app` window with its own profile (`%LOCALAPPDATA%\PiratesStatsApp`), so it has no tabs, extensions or address bar; then runs `update-prospects.ps1 -MaxAgeHours 20` hidden in the background |
 
 Each page is a single self-contained HTML file with inline CSS and JS. The data is currently **embedded** as JS arrays or CSV strings (a snapshot pulled Dec 1, 2026). The menu links between pages with relative `href`s and opens them in the same window.
 
@@ -32,7 +34,7 @@ Each page is a single self-contained HTML file with inline CSS and JS. The data 
 - Supporting greys: line `#454545`, alternate row `#383838`, bar/header `#2b2b2b`, dim text `#9a9a9a`. Dark theme only.
 - **Fonts** (Google Fonts): Barlow Condensed 700 for titles, Barlow Semi Condensed for numbers and tables (`tabular-nums`), Barlow for body text. Owner wants clean, not generic, and nothing that looks AI-made.
 - **Header**: sticky bar with a ☰ menu button on the left, page title ("**Pirates** Hitting" with "Pirates" in gold), and an as-of note on the right.
-- **Menu** (slide-out drawer), in this order: Hitting stats, Pitching stats, Hitting splits, Pitching splits | Roster, Schedule, Standings | About (Soon). Standings replaced "Latest news".
+- **Menu** (slide-out drawer), in this order: Hitting stats, Pitching stats, Hitting splits, Pitching splits | Roster, Schedule, Standings, Top 30 Prospects | About (Soon). Standings replaced "Latest news".
 - **Row highlighting**, the same on every table:
   - Clicking a row turns it gold with black text.
   - Dragging across rows highlights a range; Ctrl-click toggles one row; Shift-click highlights a range from the last row picked.
@@ -134,6 +136,15 @@ Each page is a single self-contained HTML file with inline CSS and JS. The data 
 - **Standard columns:** Team, W, L, PCT, GB (WCGB in the wild card table), L10, STRK, RS, RA, DIFF, HOME, AWAY, ≥ .500.
 - **Expanded columns:** X-W/L, 1-RUN, EXTRA, DAY, NIGHT, GRASS, TURF, vs LHP, vs RHP, EAST, CENT, WEST, INTER. The Expanded view keeps Team, W and L.
 - The Pirates row has a gold left edge. Clinch letters: z, y, w, e.
+
+### Top 30 Prospects (`prospects.html`)
+- One sortable table: Rank, Player, Position, Top 100, Pos rank, Level, ETA, Age, Ht / Wt, Bats, Throws. No Team column (all Pirates) and **no player photos** (owner's choice, Dec 3, 2026).
+- **Top 100** = the player's spot on MLB Pipeline's overall Top 100 (blank if not on it). **Pos rank** = his spot on Pipeline's top 10 at his position (e.g. "#1 RHP"); Pipeline only publishes a top 10 per position (C, 1B, 2B, 3B, SS, OF, RHP, LHP), so most players have none.
+- Level comes from the player's current team (`sport.abbreviation`); rookie-level teams show as FCL or DSL. The full team name is the cell's tooltip. Age is computed from the birth date as of today.
+- Same row highlighting as every other table. Sorting: first click is best first (lowest rank, highest level, soonest ETA, youngest, tallest).
+- **Data source: MLB Pipeline, not the Stats API.** `data-graph.mlb.com/graphql`, persisted query `GetPlayerRankings` (sha256 `db9e4351…46ac4d`, taken from MLB.com's prospects page bundle), variables `{"slug": "sel-pr-YYYY-<list>", "limit": N}`. Lists: `pirates` (30), `top100`, and `c`, `1b`, `2b`, `3b`, `ss`, `of`, `rhp`, `lhp` (10 each). Match players across lists by `player.id`. The request needs a `Content-Type: application/json` header or it gets a 400; ad-hoc (non-persisted) queries are refused.
+- That endpoint **only sends CORS headers for mlb.com origins**, so a `file://` page can't fetch it (checked Dec 3, 2026). Hence `update-prospects.ps1` saves a trimmed copy as `data/prospects.js` (`window.PROSPECTS = {season, updated, players}`), which the page loads with a `<script>` tag (works from `file://`). It picks the newest season whose Pirates list isn't empty (next year's lists appear in late winter), writes via a temp file, and logs to `data/prospects-update.log`. `data/` is git-ignored.
+- PowerShell 5 notes: decode the response bytes as UTF-8 yourself (no charset is sent, so accented names get mangled otherwise), and its JSON writer flattens one-item nested arrays, so the position rank is stored as text ("1 RHP", or "4 1B, 9 OF").
 
 ## MLB Stats API (`https://statsapi.mlb.com`)
 

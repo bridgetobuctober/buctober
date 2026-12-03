@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pirates Top 30 Prospects</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  work: the same press-box sheet as the stats pages
+   IDEA   MLB Pipeline's Pirates Top 30 as one agate table, with the Top 100 and position ranks alongside
+   COLOUR #333 ground, #DDD ink, gold #997E3B accents; no red needed here
+   TYPE   Barlow Condensed titles, Barlow Semi Condensed numbers, Barlow text
+   LAYOUT one full-width sortable table, sticky rank and player columns on narrow screens */
+:root{color-scheme:dark;--bg:#333333;--ink:#DDDDDD;--gold:#997E3B;--red:#AB1E2E;--line:#454545;--row:#383838;--dim:#9a9a9a;--bar:#2b2b2b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Barlow",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:2px solid var(--gold)}
+.topin{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px max(2vw,16px)}
+.menu-btn{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;display:grid;place-items:center;cursor:pointer;flex:none}
+.menu-btn:hover,.menu-btn:focus-visible{border-color:var(--gold);outline:none}
+.menu-btn span{display:block;width:18px;height:2px;background:var(--ink);box-shadow:0 -6px var(--ink),0 6px var(--ink)}
+h1{font:700 clamp(26px,3.4vw,36px)/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:-.01em}
+h1 b{color:var(--gold)}
+.asof{margin-left:auto;color:var(--dim);font-size:14px;text-align:right;white-space:nowrap}
+.logo{height:56px;width:auto;flex:none;margin:-4px 0 -4px 8px}
+main{max-width:1400px;margin:0 auto;padding:18px max(2vw,16px) 40px}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:8px 0 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+h2 small{font:400 14px "Barlow",sans-serif;color:var(--dim)}
+h2 small b{color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:separate;border-spacing:0;width:100%;font:15px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--bar);font-weight:600;cursor:pointer;user-select:none;border-bottom:2px solid var(--gold)}
+th:hover{color:var(--gold)}
+th.on{color:var(--gold)}
+th.on::after{content:"";display:inline-block;margin-left:4px;border:4px solid transparent;border-top-color:var(--gold);transform:translateY(2px)}
+th.on.asc::after{border-top-color:transparent;border-bottom-color:var(--gold);transform:translateY(-2px)}
+th.l,td.l{text-align:left}
+th.c,td.c{text-align:center}
+/* rank and player stay put when the table scrolls sideways */
+th:nth-child(-n+2),td:nth-child(-n+2){position:sticky;z-index:1}
+th:nth-child(-n+2){z-index:3}
+th:first-child,td:first-child{left:0;width:3.6em;min-width:3.6em}
+th:nth-child(2),td:nth-child(2){left:3.6em;text-align:left;border-right:1px solid var(--line)}
+td:nth-child(2){font-family:"Barlow",sans-serif;font-weight:500;min-width:11.5em}
+td.dim{color:var(--dim)}
+td.t100{color:#d8c08a;font-weight:600}
+tbody tr{cursor:pointer;user-select:none}
+tbody tr td{background:var(--bg)}
+tbody tr:nth-child(even) td{background:var(--row)}
+tbody tr:hover td{background:#3e3e3e}
+tbody tr.sel td{background:var(--gold)!important;color:#000!important;border-bottom-color:#7d6630}
+.empty{padding:28px;text-align:center;color:var(--dim);white-space:normal}
+.empty code{color:var(--ink)}
+.note{color:var(--dim);font-size:13px;margin-top:22px;line-height:1.5}
+.note code{color:var(--ink);font-size:12px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--bar);border-right:2px solid var(--gold);transform:translateX(-102%);transition:transform .22s ease;z-index:31;padding:18px 0}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .drawer{transform:none}
+.drawer h3{font:700 22px "Barlow Condensed",sans-serif;margin:0 20px 12px;color:var(--gold)}
+.drawer a{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 20px;color:var(--ink);text-decoration:none;border-left:3px solid transparent}
+.drawer a:hover,.drawer a:focus-visible{background:#353535;outline:none}
+.drawer a[aria-current]{border-left-color:var(--gold);color:var(--gold);font-weight:600}
+.drawer a.soon{color:var(--dim)}
+.drawer a.soon em{font-style:normal;font-size:13px}
+.drawer hr{border:0;border-top:1px solid var(--line);margin:8px 20px}
+@media(max-width:600px){.asof{display:none}.logo{margin-left:auto;height:48px}table{font-size:14px}th,td{padding:6px 7px}td:nth-child(2){min-width:9.5em}th:first-child,td:first-child{width:3em;min-width:3em}th:nth-child(2),td:nth-child(2){left:3em}}
+@media(prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><span></span></button>
+    <h1><b>Pirates</b> Top 30 Prospects</h1>
+    <div class="asof" id="asof"></div>
+    <img class="logo" src="Images/small%20logo.png" alt="Bridge to Buctober logo">
+  </div>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" aria-label="Views">
+  <h3>Pirates Stats</h3>
+  <a href="hitting.html">Hitting stats</a>
+  <a href="pitching.html">Pitching stats</a>
+  <a href="hitting-splits.html">Hitting splits</a>
+  <a href="pitching-splits.html">Pitching splits</a>
+  <hr>
+  <a href="roster.html">Roster</a>
+  <a href="schedule.html">Schedule</a>
+  <a href="standings.html">Standings</a>
+  <a href="#" aria-current="page">Top 30 Prospects</a>
+  <hr>
+  <a href="#" class="soon">About <em>Soon</em></a>
+</nav>
+
+<main>
+  <h2>MLB Pipeline Top 30 <small id="sum"></small></h2>
+  <div class="scroll"><table id="tbl"></table></div>
+  <p class="note">
+    Click a column to sort; click again to flip it. Click a row to highlight it; drag, Ctrl-click and Shift-click work like the other pages, and Esc clears.<br>
+    Top 100 = MLB Pipeline's overall Top 100. Pos rank = MLB Pipeline's top 10 at each position (C, 1B, 2B, 3B, SS, OF, RHP, LHP); players outside a top 10 have no position rank.
+    Level = where the player last played (point at it for the team); FCL and DSL are the Florida and Dominican complex leagues. Age is as of today.<br>
+    <span id="src"></span>
+  </p>
+</main>
+
+<script src="data/prospects.js"></script>
+<script>
+{
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const D=window.PROSPECTS;
+const LEVELS=["MLB","AAA","AA","A+","A","FCL","DSL","ROK"];
+const today=new Date();
+function ageOn(born,fallback){
+  if(!born)return fallback??null;
+  const [y,m,d]=born.split("-").map(Number);
+  let a=today.getFullYear()-y;
+  if(today.getMonth()+1<m||(today.getMonth()+1===m&&today.getDate()<d))a--;
+  return a;
+}
+const inches=h=>{const m=/(\d+)'\s*(\d+)/.exec(h||"");return m?+m[1]*12+ +m[2]:null};
+const P=(D&&D.players||[]).map(p=>({...p,
+  age:ageOn(p.born,p.age),
+  pr:p.posRank?parseInt(p.posRank,10):null,
+  lv:LEVELS.indexOf(p.level)<0?99:LEVELS.indexOf(p.level),
+  htIn:inches(p.ht),
+  etaN:p.eta?+p.eta:null}));
+
+// [key, label, sort key, class, cell, best-first ascending?]
+const COLS=[
+  ["rank","Rank","rank","",p=>p.rank,true],
+  ["name","Player","name","l",p=>esc(p.name),true],
+  ["pos","Position","pos","l",p=>esc(p.pos),true],
+  ["top100","Top 100","top100","",p=>p.top100?`<span title="No. ${p.top100} in MLB Pipeline's Top 100">${p.top100}</span>`:"",true],
+  ["pr","Pos rank","pr","l",p=>p.posRank?esc(p.posRank.split(", ").map(s=>"#"+s).join(", ")):"",true],
+  ["lv","Level","lv","l",p=>`<span title="${esc(p.team)}">${esc(p.level)}</span>`,true],
+  ["eta","ETA","etaN","",p=>esc(p.eta),true],
+  ["age","Age","age","",p=>p.age??"",true],
+  ["ht","Ht / Wt","htIn","",p=>p.ht?`${esc(p.ht)} / ${esc(p.wt)}`:"",false],
+  ["bats","Bats","bats","c",p=>esc(p.bats),true],
+  ["throws","Throws","throws","c",p=>esc(p.throws),true]];
+const CLS={top100:"t100",lv:"l",pos:"l dim",pr:"l",bats:"c",throws:"c"};
+
+const st={sort:{k:"rank",asc:true},sel:new Set(),anchor:null,order:[]};
+function sorted(){
+  const c=COLS.find(c=>c[0]===st.sort.k),k=c[2],asc=st.sort.asc;
+  return P.slice().sort((a,b)=>{
+    const x=a[k],y=b[k];
+    if(x==null||x===""){return y==null||y===""?a.rank-b.rank:1}
+    if(y==null||y==="")return -1;
+    const d=typeof x==="string"?x.localeCompare(y):x-y;
+    return (asc?d:-d)||a.rank-b.rank;
+  });
+}
+function draw(){
+  const el=document.getElementById("tbl");
+  if(!P.length){
+    el.innerHTML=`<tbody><tr><td class="empty" colspan="${COLS.length}">No prospect list saved yet. Open the app with <code>Pirates Stats.cmd</code> (it downloads the list in the background), or run <code>update-prospects.ps1</code>, then reload this page.</td></tr></tbody>`;
+    return;
+  }
+  const list=sorted();st.order=list.map(p=>p.name);
+  const head=COLS.map(([k,l,,cl])=>`<th scope="col" data-k="${k}" class="${cl} ${st.sort.k===k?"on"+(st.sort.asc?" asc":""):""}">${l}</th>`).join("");
+  const body=list.map(p=>`<tr data-id="${esc(p.name)}">`+COLS.map(([k,,,,f])=>`<td class="${CLS[k]||""}">${f(p)}</td>`).join("")+"</tr>").join("");
+  el.innerHTML=`<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
+  paint();
+}
+
+// header notes
+if(D){
+  const up=new Date(D.updated);
+  const when=up.toLocaleDateString("en-US",{month:"short",day:"numeric"})+", "+up.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+  document.getElementById("asof").textContent=`MLB Pipeline ${D.season} list · updated ${when}`;
+  const n100=P.filter(p=>p.top100).length,nPos=P.filter(p=>p.posRank).length;
+  document.getElementById("sum").innerHTML=`<b>${n100}</b> in the Top 100 · <b>${nPos}</b> in a position top 10`;
+  document.getElementById("src").innerHTML=`Data from MLB Pipeline's ${D.season} rankings, downloaded ${esc(when)}. The launcher refreshes it once a day; run <code>update-prospects.ps1</code> to refresh now.`;
+}
+
+// sorting
+document.getElementById("tbl").addEventListener("click",e=>{
+  const th=e.target.closest("th[data-k]");if(!th)return;const k=th.dataset.k;
+  if(st.sort.k===k)st.sort.asc=!st.sort.asc;else st.sort={k,asc:COLS.find(c=>c[0]===k)[5]};
+  draw();
+});
+
+// highlighting
+const ITEM="tbody tr[data-id]";
+function paint(){document.querySelectorAll(ITEM).forEach(r=>r.classList.toggle("sel",st.sel.has(r.dataset.id)))}
+const span=(a,b)=>{const o=st.order,i=o.indexOf(a),j=o.indexOf(b);return i<0||j<0?[b]:o.slice(Math.min(i,j),Math.max(i,j)+1)};
+let drag=null;
+const tb=document.getElementById("tbl");
+tb.addEventListener("pointerdown",e=>{
+  const el=e.target.closest(ITEM);if(!el||e.button!==0)return;const id=el.dataset.id,add=e.ctrlKey||e.metaKey;
+  if(e.pointerType!=="mouse"){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paint();return}
+  e.preventDefault();
+  if(e.shiftKey&&st.anchor){const b=add?new Set(st.sel):new Set();span(st.anchor,id).forEach(x=>b.add(x));st.sel=b;paint();return}
+  if(add){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paint();return}
+  drag={start:id,moved:false,off:st.sel.size===1&&st.sel.has(id)};st.sel=new Set([id]);st.anchor=id;paint();
+});
+tb.addEventListener("pointerover",e=>{if(!drag)return;const el=e.target.closest(ITEM);if(!el)return;if(el.dataset.id!==drag.start)drag.moved=true;st.sel=new Set(span(drag.start,el.dataset.id));paint()});
+window.addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.off){st.sel.clear();st.anchor=null;paint()}drag=null});
+draw();
+
+const btn=document.getElementById("menuBtn");
+function closeMenu(){document.body.classList.remove("open");btn.setAttribute("aria-expanded","false");btn.focus()}
+btn.addEventListener("click",()=>{document.body.classList.add("open");btn.setAttribute("aria-expanded","true");document.querySelector(".drawer a").focus()});
+document.getElementById("scrim").addEventListener("click",closeMenu);
+document.querySelectorAll(".drawer a[href='#']").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(a.hasAttribute("aria-current"))closeMenu()}));
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(document.body.classList.contains("open"))closeMenu();else{st.sel.clear();st.anchor=null;paint()}});
+}
+</script>
+</body>
+</html>
