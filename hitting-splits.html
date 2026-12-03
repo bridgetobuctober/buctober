@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pirates Hitting Splits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#333333;--ink:#DDDDDD;--gold:#997E3B;--red:#AB1E2E;--line:#454545;--row:#383838;--dim:#9a9a9a;--bar:#2b2b2b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Barlow",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:2px solid var(--gold)}
+.topin{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:10px max(2vw,16px)}
+.menu-btn{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;display:grid;place-items:center;cursor:pointer}
+.menu-btn:hover,.menu-btn:focus-visible{border-color:var(--gold);outline:none}
+.menu-btn span{display:block;width:18px;height:2px;background:var(--ink);box-shadow:0 -6px var(--ink),0 6px var(--ink)}
+h1{font:700 clamp(26px,3.4vw,36px)/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:-.01em}
+h1 b{color:var(--gold);font-weight:700}
+.asof{margin-left:auto;color:var(--dim);font-size:14px;text-align:right;white-space:nowrap}
+.logo{height:56px;width:auto;flex:none;margin:-4px 0 -4px 8px}
+main{max-width:1400px;margin:0 auto;padding:18px max(2vw,16px) 40px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:12px}
+.minpa{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:15px}
+.minpa select{font:16px "Barlow",sans-serif;background:var(--bar);color:var(--ink);border:1px solid var(--line);border-radius:8px;height:44px;padding:0 10px}
+.minpa select:focus-visible{outline:2px solid var(--gold)}
+.reset{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font:600 16px "Barlow Semi Condensed",sans-serif}
+.reset:hover{border-color:var(--gold)}
+.reset[hidden]{display:none}
+/* split dropdowns */
+.groups{display:grid;gap:14px;margin-bottom:6px}
+.grp{border:1px solid var(--line);border-radius:8px;padding:10px 14px 14px;background:#2f2f2f}
+.grp h3{font:700 17px/1 "Barlow Condensed",sans-serif;margin:0 0 10px;color:var(--gold);letter-spacing:.02em;text-transform:uppercase}
+.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--dim)}
+.f select{font:15px "Barlow",sans-serif;background:var(--bar);color:var(--ink);border:1px solid var(--line);border-radius:7px;height:40px;padding:0 8px;cursor:pointer}
+.f select:hover{border-color:#6a6a6a}
+.f select:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.f.on{color:var(--gold)}
+.f.on select{border-color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+.range{color:var(--dim);font-size:15px;margin:14px 0 8px}
+.range strong{color:var(--ink);font-weight:500}
+.range .chip{color:var(--ink)}
+.range .warn{color:var(--ink)}
+.selbar{display:flex;align-items:center;gap:10px;min-height:32px;font-size:14px;color:var(--dim)}
+.selbar button{border:1px solid var(--line);background:transparent;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:14px}
+.selbar button:hover{border-color:var(--gold)}
+.selbar button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#000}
+.selbar .shown{color:var(--ink)}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:26px 0 10px;display:flex;align-items:baseline;gap:12px}
+h2 small{font:400 14px "Barlow",sans-serif;color:var(--dim)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-family:"Barlow Semi Condensed",sans-serif;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--bar);font-weight:600;color:var(--ink);cursor:pointer;user-select:none;border-bottom:2px solid var(--gold)}
+th:hover{color:var(--gold)}
+th.on{color:var(--gold)}
+th.on::after{content:"";display:inline-block;margin-left:4px;border:4px solid transparent;border-top-color:var(--gold);transform:translateY(2px)}
+th.on.asc::after{border-top-color:transparent;border-bottom-color:var(--gold);transform:translateY(-2px)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;z-index:1}
+th:first-child{z-index:3}
+th.pos,td.pos{text-align:left;color:var(--dim)}
+tbody tr{cursor:pointer;user-select:none}
+tbody tr:nth-child(even) td{background:var(--row)}
+tbody tr td{background:var(--bg)}
+tbody tr:hover td{background:#3e3e3e}
+td:first-child{font-family:"Barlow",sans-serif;font-weight:500;border-right:1px solid var(--line)}
+tbody tr.sel td{background:var(--gold);color:#000;border-bottom-color:#7d6630}
+tbody tr.sel td.pos{color:#000}
+td.lead{box-shadow:inset 0 -2px var(--red)}
+tbody tr.sel td.lead{box-shadow:inset 0 -2px #000}
+tfoot td{background:var(--bar);font-weight:600;border-bottom:0;border-top:2px solid var(--line)}
+tfoot td:first-child{color:var(--gold)}
+.empty{padding:28px;text-align:center;color:var(--dim)}
+.note{color:var(--dim);font-size:13px;margin-top:22px;line-height:1.5}
+.note i{display:inline-block;width:14px;height:2px;background:var(--red);vertical-align:middle;margin-right:6px}
+/* menu drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--bar);border-right:2px solid var(--gold);transform:translateX(-102%);transition:transform .22s ease;z-index:31;padding:18px 0;display:flex;flex-direction:column}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .drawer{transform:none}
+.drawer h3{font:700 22px "Barlow Condensed",sans-serif;margin:0 20px 12px;color:var(--gold)}
+.drawer a{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 20px;color:var(--ink);text-decoration:none;border-left:3px solid transparent}
+.drawer a:hover,.drawer a:focus-visible{background:#353535;outline:none}
+.drawer a[aria-current]{border-left-color:var(--gold);color:var(--gold);font-weight:600}
+.drawer a.soon{color:var(--dim)}
+.drawer a.soon em{font-style:normal;font-size:13px}
+.drawer hr{border:0;border-top:1px solid var(--line);margin:8px 20px}
+@media(max-width:600px){.asof{display:none}table{font-size:14px}th,td{padding:6px 7px}h1{font-size:26px}.fl{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.logo{margin-left:auto;height:48px}}
+@media(prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><span></span></button>
+    <h1><b>Pirates</b> Hitting Splits</h1>
+    <div class="asof" id="asof">Loading…</div>
+    <img class="logo" src="Images/small%20logo.png" alt="Bridge to Buctober logo">
+  </div>
+</header>
+
+<div id="nav">
+  <div class="scrim" id="scrim"></div>
+  <nav class="drawer" aria-label="Views">
+    <h3>Pirates Stats</h3>
+    <a href="hitting.html">Hitting stats</a>
+    <a href="pitching.html">Pitching stats</a>
+    <a href="#" aria-current="page">Hitting splits</a>
+    <a href="#" class="soon">Pitching splits <em>Soon</em></a>
+    <hr>
+    <a href="roster.html">Roster</a>
+    <a href="schedule.html">Schedule</a>
+    <a href="standings.html">Standings</a>
+    <hr>
+    <a href="#" class="soon">About <em>Soon</em></a>
+  </nav>
+</div>
+
+<main>
+  <div class="ctrl">
+    <label class="minpa" for="season">Season <select id="season"></select></label>
+    <label class="minpa" for="minpa">Min PA
+      <select id="minpa"><option value="0">Any</option><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="250">250</option></select>
+    </label>
+    <button type="button" class="reset" id="reset" hidden>Reset splits</button>
+  </div>
+
+  <div class="groups" id="groups"></div>
+
+  <div class="range" id="range"></div>
+  <div class="selbar" id="selbar"></div>
+
+  <h2>Standard <small>Click a column to sort</small></h2>
+  <div class="scroll"><table id="std"></table></div>
+
+  <h2>Advanced <small>Rates and quality of contact</small></h2>
+  <div class="scroll"><table id="adv"></table></div>
+
+  <p class="note">
+    Pick from any number of dropdowns: every split you pick applies at once (for example Home games + vs LHP + Pre All-Star). Totals is the whole team in that split, whatever the Min PA setting.<br>
+    Click a row to highlight it. Drag across rows to highlight several, Ctrl-click to add or remove one, Shift-click to highlight everything from the last row you picked. Esc clears.<br>
+    <i></i>Team leader in that column (players with at least 10% of the most PAs shown).<br>
+    Built from each game's play-by-play in the MLB Stats API (statsapi.mlb.com). Games are downloaded once and saved on this PC; after that, only new games are fetched. Runs, steals and caught stealing count in the situation they happened in. wOBA is estimated from counting stats with standard league weights.
+  </p>
+</main>
+
+<script>
+{
+const TEAM=134, VER=3, CK="pghSplits:";
+const MON=["","January","February","March","April","May","June","July","August","September","October","November","December"];
+const WD=[["1","Mondays"],["2","Tuesdays"],["3","Wednesdays"],["4","Thursdays"],["5","Fridays"],["6","Saturdays"],["0","Sundays"]];
+const ORD=["","1st","2nd","3rd","4th","5th","6th","7th","8th","9th"];
+
+// ---------- parsing one game's play-by-play into compact records ----------
+// record: [kind, playerId, ev, rbi, pitches, batSide, pitchHand, vsStarter, scoreDiff, inning, outs, bases, leadoff, count, slot, pos]
+// kind 0 = plate appearance, 1 = run scored, 2 = stolen base, 3 = caught stealing, 4 = pitches in an unfinished at-bat, 5 = entered as pinch runner
+const RK=["k","p","ev","rbi","np","bs","ph","sp","sd","inn","o","b","lo","c","slot","pos"];
+const PA_EV={single:"1B",double:"2B",triple:"3B",home_run:"HR",walk:"BB",intent_walk:"IBB",hit_by_pitch:"HBP",
+  strikeout:"SO",strikeout_double_play:"SO",strikeout_triple_play:"SO",sac_fly:"SF",sac_fly_double_play:"SF",
+  sac_bunt:"SH",sac_bunt_double_play:"SH",catcher_interf:"CI",field_out:"O",force_out:"O",fielders_choice:"O",
+  fielders_choice_out:"O",field_error:"O",double_play:"O",triple_play:"O",grounded_into_double_play:"O",batter_interference:"O"};
+const BI={"1B":0,"2B":1,"3B":2};
+const FIELDS="gameData,datetime,teams,home,away,id,venue,fieldInfo,turfType,players,batSide,code,liveData,plays,allPlays,result,eventType,rbi,awayScore,homeScore,about,inning,isTopInning,count,balls,strikes,outs,matchup,batter,pitcher,pitchHand,postOnFirst,postOnSecond,postOnThird,runners,movement,originBase,end,isOut,details,runner,playIndex,playEvents,index,isPitch,isSubstitution,player,replacedPlayer,position,abbreviation,battingOrder,boxscore,person,fullName,allPositions,pitchers";
+
+function parseGame(feed){
+  const gd=feed.gameData,ld=feed.liveData,isHome=gd.teams.home.id===TEAM;
+  const us=isHome?"home":"away",them=isHome?"away":"home";
+  const bx=ld.boxscore.teams,ours=bx[us].players||{};
+  const names={},slot={},pos={},apps=[];
+  for(const k in ours){const pl=ours[k],id=pl.person.id;if(!pl.battingOrder)continue;
+    names[id]=pl.person.fullName;slot[id]=Math.floor(+pl.battingOrder/100);apps.push(id);
+    if(+pl.battingOrder%100===0)pos[id]=((pl.allPositions&&pl.allPositions[0])||pl.position||{}).abbreviation||""}
+  const oppSP=(bx[them].pitchers||[])[0];
+  const side={};for(const k in gd.players||{}){const p=gd.players[k];side[p.id]=p.batSide&&p.batSide.code}
+  const recs=[];let half=null,base=[0,0,0],outs=0,sA=0,sH=0,lead=true,maxInn=0;
+  for(const pl of ld.plays.allPlays||[]){
+    const top=pl.about.isTopInning,inn=pl.about.inning,hk=inn*2+(top?0:1);
+    if(inn>maxInn)maxInn=inn;
+    if(hk!==half){half=hk;base=[0,0,0];outs=0;lead=true}
+    const ev=pl.playEvents||[],rn=pl.runners||[],m=pl.matchup||{};
+    for(const e of ev)if(e.isSubstitution&&e.player&&e.position&&ours["ID"+e.player.id]){pos[e.player.id]=e.position.abbreviation}
+    if(top!==isHome){ // the Pirates are batting
+      // bases at the start of the play (plus runners who started there without moving, e.g. the extra-inning runner)
+      const st=base.slice(),moved=new Set(),bat=m.batter&&m.batter.id;
+      for(const r of rn){const id=r.details.runner.id;moved.add(id);const ob=BI[r.movement.originBase];
+        if(ob!=null){for(let i=0;i<3;i++)if(st[i]===id)st[i]=0;st[ob]=id}}
+      [m.postOnFirst,m.postOnSecond,m.postOnThird].forEach((x,i)=>{if(x&&x.id!==bat&&!moved.has(x.id))st[i]=x.id});
+      // MLB reads the situation at the final pitch, so apply steals, pickoffs and wild pitches that came before it
+      let fi=-1;for(let i=ev.length-1;i>=0;i--)if(ev[i].isPitch){fi=i;break}
+      const finIdx=fi>=0?ev[fi].index:(ev.length?ev[ev.length-1].index:0);
+      let o=outs,runs=0;
+      for(const r of rn.filter(r=>r.details.playIndex<finIdx).sort((a,b)=>a.details.playIndex-b.details.playIndex)){
+        const id=r.details.runner.id;for(let i=0;i<3;i++)if(st[i]===id)st[i]=0;
+        if(r.movement.isOut)o++;else if(r.movement.end==="score")runs++;else if(BI[r.movement.end]!=null)st[BI[r.movement.end]]=id}
+      const bits=(st[0]?1:0)|(st[1]?2:0)|(st[2]?4:0);
+      const et=pl.result&&pl.result.eventType,evc=PA_EV[et];
+      // count before the final pitch; an intentional walk counts as ahead (3-0), as MLB does
+      let c=-1;if(evc==="IBB")c=30;else if(fi>=0){const pc=fi>0&&ev[fi-1].count;c=pc?Math.min(pc.balls,3)*10+Math.min(pc.strikes,2):0}
+      const np=ev.filter(e=>e.isPitch).length,ph=(m.pitchHand||{}).code,sp=m.pitcher&&m.pitcher.id===oppSP?1:0;
+      const sd=(isHome?sH-sA:sA-sH)+runs;
+      const ctx=(k,id,evc,rbi,n,bs)=>[k,id,evc,rbi,n,bs,ph,sp,sd,inn,o,bits,lead?1:0,c,slot[id]||0,pos[id]||""];
+      // a pinch hitter who comes in with two strikes and strikes out (or with the count in the batter's favour and walks)
+      // leaves the strikeout (or walk) with the batter he replaced
+      let pb=bat,pbs=(m.batSide||{}).code;
+      const phe=ev.find(e=>e.isSubstitution&&e.position&&e.position.abbreviation==="PH"&&e.replacedPlayer&&e.count);
+      if(phe&&ours["ID"+phe.replacedPlayer.id]){const b=phe.count.balls,s=phe.count.strikes;
+        if((evc==="SO"&&s===2)||((evc==="BB"||evc==="IBB")&&b>=2&&b>s)){pb=phe.replacedPlayer.id;pbs=side[pb]==="S"?(ph==="L"?"R":"L"):side[pb]}}
+      for(const e of ev)if(e.isSubstitution&&e.position&&e.position.abbreviation==="PR"&&ours["ID"+e.player.id])recs.push(ctx(5,e.player.id,"",0,0,""));
+      if(bat&&ours["ID"+bat]){
+        if(evc){recs.push(ctx(0,pb,evc,pl.result.rbi||0,np,pbs));lead=false}
+        else if(np)recs.push(ctx(4,bat,"",0,np,(m.batSide||{}).code)); // pitches in an at-bat the inning ended during
+      }
+      const seen=new Set();
+      for(const r of rn){const id=r.details.runner.id,t=r.details.eventType||"",key=id+"|"+t+"|"+r.details.playIndex;
+        if(!ours["ID"+id])continue;
+        const bs=side[id]==="S"?(ph==="L"?"R":"L"):side[id];
+        if(r.movement.end==="score"&&!r.movement.isOut&&!seen.has(id+"R")){seen.add(id+"R");recs.push(ctx(1,id,"",0,0,bs))}
+        if(/^stolen_base/.test(t)&&!seen.has(key)){seen.add(key);recs.push(ctx(2,id,"",0,0,bs))}
+        if((/caught_stealing/.test(t)||(/^strikeout_(double|triple)_play/.test(t)&&id!==bat))&&r.movement.isOut&&!seen.has(key)){seen.add(key);recs.push(ctx(3,id,"",0,0,bs))}}
+      base=[m.postOnFirst,m.postOnSecond,m.postOnThird].map(x=>x?x.id:0);
+    }
+    outs=(pl.count&&pl.count.outs)||0;
+    if(pl.result){sA=pl.result.awayScore??sA;sH=pl.result.homeScore??sH}
+  }
+  return {turf:/turf/i.test(((gd.venue||{}).fieldInfo||{}).turfType||"")?1:0,xi:maxInn>9?1:0,n:names,a:apps,r:recs};
+}
+
+// ---------- loading, with a saved copy per season ----------
+const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+let DATA=null;
+function saveCache(season,c){
+  const s=JSON.stringify(c);
+  for(let i=0;i<3;i++){try{localStorage.setItem(CK+season,s);return}catch(e){
+    const old=Object.keys(localStorage).filter(k=>k.startsWith(CK)&&k!==CK+season);if(!old.length)return;localStorage.removeItem(old[0])}}
+}
+async function load(season,fallback){
+  const status=t=>{document.getElementById("range").innerHTML=t};
+  let cache=null;try{cache=JSON.parse(localStorage.getItem(CK+season))}catch(e){}
+  if(!cache||cache.v!==VER)cache={v:VER,season,games:{},teams:{},sched:[],asg:null,div:null};
+  let stale=false;
+  status("Checking the schedule…");
+  try{
+    const [sch,asg]=await Promise.all([
+      getJSON(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=${TEAM}&season=${season}&gameType=R&hydrate=team&fields=dates,games,gamePk,officialDate,gameNumber,dayNight,status,codedGameState,teams,home,away,team,id,abbreviation,teamName,league,division,isWinner,score`),
+      getJSON(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=${season}&gameType=A&fields=dates,date`).catch(()=>null)]);
+    if(asg&&asg.dates&&asg.dates[0])cache.asg=asg.dates[0].date;
+    const list=[];
+    for(const d of sch.dates||[])for(const g of d.games){
+      if(!g.status||g.status.codedGameState!=="F")continue;
+      const h=g.teams.home.team.id===TEAM,u=h?g.teams.home:g.teams.away,o=h?g.teams.away:g.teams.home;
+      cache.teams[o.team.id]=[o.team.abbreviation,o.team.teamName,o.team.league.id,o.team.division.id];
+      cache.div=u.team.division.id;
+      list.push({pk:g.gamePk,d:g.officialDate,gn:g.gameNumber,h:h?1:0,dn:g.dayNight==="night"?1:0,opp:o.team.id,w:u.isWinner?1:0,rf:u.score,ra:o.score});
+    }
+    list.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.gn-b.gn);
+    cache.sched=list;
+  }catch(e){stale=true}
+  if(!cache.sched.length){
+    if(fallback&&!stale){return load(season-1,false)}
+    status(stale?`<span class="warn">Couldn't reach the MLB Stats API and nothing is saved for ${season} yet.</span>`:`No ${season} regular-season games have been played yet.`);
+    DATA=null;renderEmpty();return;
+  }
+  const todo=cache.sched.filter(g=>!cache.games[g.pk]);
+  if(todo.length&&!stale){
+    let done=0;const total=todo.length;
+    status(`Downloading play-by-play… 0 of ${total} games${total>20?" (first time only)":""}`);
+    let i=0;
+    async function worker(){while(i<todo.length){const g=todo[i++];
+      try{const f=await getJSON(`https://statsapi.mlb.com/api/v1.1/game/${g.pk}/feed/live?fields=${FIELDS}`);cache.games[g.pk]=parseGame(f)}catch(e){stale=true}
+      done++;if(done%5===0||done===total)status(`Downloading play-by-play… ${done} of ${total} games${total>20?" (first time only)":""}`)}}
+    await Promise.all([1,2,3,4,5,6].map(worker));
+    saveCache(season,cache);
+  }
+  // build the working set
+  const games=[];let prev=null;
+  for(const s of cache.sched){const g=cache.games[s.pk];
+    if(g){const dt=new Date(s.d+"T12:00:00");games.push(Object.assign({},s,g,{mo:+s.d.slice(5,7),wd:dt.getDay(),
+      pre:cache.asg?(s.d<cache.asg?1:0):null,prev,one:Math.abs(s.rf-s.ra)===1?1:0,
+      r:g.r.map(a=>{const o={};RK.forEach((k,j)=>o[k]=a[j]);return o})}))}
+    prev=s.w}
+  const names={};games.forEach(g=>Object.assign(names,g.n));
+  DATA={season:cache.season,games,names,teams:cache.teams,div:cache.div,asg:cache.asg,stale,missing:cache.sched.length-games.length,last:cache.sched[cache.sched.length-1].d};
+  // each player's most-played position, for the Pos column
+  const pc={};games.forEach(g=>g.r.forEach(r=>{if(r.k>1||!r.pos)return;const w=r.pos==="PH"||r.pos==="PR"?.001:1;(pc[r.p]=pc[r.p]||{})[r.pos]=(pc[r.p][r.pos]||0)+w}));
+  DATA.pos={};for(const id in pc)DATA.pos[id]=Object.entries(pc[id]).sort((a,b)=>b[1]-a[1])[0][0];
+  if(st.season!==DATA.season){st.season=DATA.season;document.getElementById("season").value=String(DATA.season)}
+  buildGroups();render();
+}
+
+// ---------- the split dropdowns ----------
+// game-level splits test the game; the rest test each plate appearance (or run/steal)
+const cnt=c=>({b:Math.floor(c/10),s:c%10});
+function groupsDef(){
+  const months=[...new Set(DATA.games.map(g=>g.mo))].sort((a,b)=>a-b);
+  const opps=Object.entries(DATA.teams).sort((a,b)=>a[1][1].localeCompare(b[1][1]));
+  const runnersOn=r=>r.b>0;
+  return [
+   {h:"Game",f:[
+    {id:"ha",l:"Home / Away",g:1,o:[["h","Home games",g=>g.h],["a","Away games",g=>!g.h]]},
+    {id:"dn",l:"Day / Night",g:1,o:[["d","Day games",g=>!g.dn],["n","Night games",g=>g.dn]]},
+    {id:"sf",l:"Surface",g:1,o:[["g","On grass",g=>!g.turf],["t","On turf",g=>g.turf]]},
+    {id:"mo",l:"Month",g:1,o:months.map(m=>[String(m),MON[m],g=>g.mo===m])},
+    {id:"as",l:"All-Star",g:1,o:DATA.asg?[["pre","Pre All-Star",g=>g.pre===1],["post","Post All-Star",g=>g.pre===0]]:[]},
+    {id:"wd",l:"Day of week",g:1,o:WD.map(([v,l])=>[v,"On "+l,g=>g.wd===+v])},
+    {id:"op",l:"Opponent",g:1,o:[["nl","vs. NL",g=>DATA.teams[g.opp][2]===104],["al","vs. AL (interleague)",g=>DATA.teams[g.opp][2]===103],
+      ["div","vs. NL Central",g=>DATA.teams[g.opp][3]===DATA.div]].concat(opps.map(([id,t])=>[id,"vs. "+t[1],g=>g.opp===+id]))},
+    {id:"rs",l:"Result",g:1,o:[["w","Games won",g=>g.w],["l","Games lost",g=>!g.w],["aw","After a win",g=>g.prev===1],["al","After a loss",g=>g.prev===0],
+      ["1r","One-run games",g=>g.one],["xi","Extra-inning games",g=>g.xi]]}]},
+   {h:"At-Bat",f:[
+    {id:"bt",l:"Batting",o:[["l","Batting left",r=>r.bs==="L"],["r","Batting right",r=>r.bs==="R"]]},
+    {id:"pt",l:"Pitcher",o:[["l","vs. Left",r=>r.ph==="L"],["r","vs. Right",r=>r.ph==="R"]]},
+    {id:"pr",l:"Pitcher role",o:[["s","vs. Starter",r=>r.sp],["r","vs. Reliever",r=>!r.sp]]},
+    {id:"sc",l:"Score",o:[["a","Team ahead",r=>r.sd>0],["b","Team behind",r=>r.sd<0],["t","Score tied",r=>r.sd===0],
+      ["lc","Late & close",r=>r.inn>=7&&Math.abs(r.sd)<=1]]},
+    {id:"in",l:"Inning",o:[1,2,3,4,5,6,7,8,9].map(i=>[String(i),ORD[i]+" inning",r=>r.inn===i]).concat([["x","Extra innings",r=>r.inn>9],
+      ["16","Innings 1–6",r=>r.inn<=6],["7p","7th or later",r=>r.inn>=7],["8p","8th or later",r=>r.inn>=8],["9p","9th or later",r=>r.inn>=9]])},
+    {id:"ou",l:"Outs",o:[["0","No outs",r=>r.o===0],["1","One out",r=>r.o===1],["2","Two outs",r=>r.o===2]]},
+    {id:"rn",l:"Runners",o:[["lo","Leading off inning",r=>r.lo],["e","Empty (not leadoff)",r=>!r.b&&!r.lo],["r0","Bases empty",r=>!r.b],
+      ["on","Runners on",runnersOn],["risp","Scoring position",r=>r.b&6],["r123","Bases loaded",r=>r.b===7],
+      ["r1","Runner on 1st",r=>r.b===1],["r2","Runner on 2nd",r=>r.b===2],["r3","Runner on 3rd",r=>r.b===4],
+      ["r12","Runners on 1st & 2nd",r=>r.b===3],["r13","Runners on 1st & 3rd",r=>r.b===5],["r23","Runners on 2nd & 3rd",r=>r.b===6],
+      ["on2","Runners on, 2 outs",r=>r.b&&r.o===2],["risp2","Scoring position, 2 outs",r=>(r.b&6)&&r.o===2],["r3l2","Runner on 3rd, less than 2 outs",r=>(r.b&4)&&r.o<2]]},
+    {id:"ct",l:"Count",o:[["fp","First pitch",r=>r.c===0],["ah","Ahead in count",r=>r.c>=0&&cnt(r.c).b>cnt(r.c).s],
+      ["bh","Behind in count",r=>r.c>=0&&cnt(r.c).b<cnt(r.c).s],["ev","Even count",r=>r.c>=0&&cnt(r.c).b===cnt(r.c).s],
+      ["2s","Two strikes",r=>r.c>=0&&cnt(r.c).s===2],["fc","Full count",r=>r.c===32]].concat(
+      [0,1,2,3].flatMap(b=>[0,1,2].map(s=>[`c${b}${s}`,`${b}-${s} count`,r=>r.c===b*10+s]))).concat([["uc","No pitch thrown",r=>r.c<0]])}]},
+   {h:"Lineup",f:[
+    {id:"bo",l:"Batting order",o:[1,2,3,4,5,6,7,8,9].map(i=>[String(i),"Batting "+ORD[i],r=>r.slot===i])},
+    {id:"ps",l:"Position",o:[["C","Catcher"],["1B","First base"],["2B","Second base"],["3B","Third base"],["SS","Shortstop"],["LF","Left field"],["CF","Center field"],["RF","Right field"],
+      ["DH","Designated hitter"],["PH","Pinch hitter"],["PR","Pinch runner"],["P","Pitcher"]].map(([v,l])=>[v,l,r=>r.pos===v])}]}];
+}
+let GROUPS=[],FLAT=[];
+function buildGroups(){
+  GROUPS=groupsDef();FLAT=GROUPS.flatMap(g=>g.f);
+  for(const f of FLAT)if(st.f[f.id]&&!f.o.some(o=>o[0]===st.f[f.id]))delete st.f[f.id];
+  document.getElementById("groups").innerHTML=GROUPS.map(g=>`<section class="grp"><h3>${g.h}</h3><div class="fl">`+
+    g.f.filter(f=>f.o.length).map(f=>`<label class="f" data-f="${f.id}"><span>${f.l}</span><select data-f="${f.id}"><option value="">All</option>`+
+      f.o.map(([v,l])=>`<option value="${esc(v)}"${st.f[f.id]===v?" selected":""}>${esc(l)}</option>`).join("")+`</select></label>`).join("")+`</div></section>`).join("");
+}
+document.getElementById("groups").addEventListener("change",e=>{
+  const s=e.target.closest("select[data-f]");if(!s)return;
+  if(s.value)st.f[s.dataset.f]=s.value;else delete st.f[s.dataset.f];
+  saveF();render();
+});
+document.getElementById("reset").addEventListener("click",()=>{st.f={};saveF();buildGroups();render()});
+function saveF(){try{localStorage.setItem("pghSplitF",JSON.stringify(st.f))}catch(e){}}
+
+// ---------- adding up ----------
+const COUNT=["G","PA","AB","R","H","D","T","HR","RBI","BB","IBB","SO","SB","CS","HBP","SF","SH","NP"];
+function aggregate(){
+  const act=FLAT.filter(f=>st.f[f.id]).map(f=>({g:f.g,t:f.o.find(o=>o[0]===st.f[f.id])[2]}));
+  const gt=act.filter(a=>a.g).map(a=>a.t),rt=act.filter(a=>!a.g).map(a=>a.t);
+  const P={},tg=new Set();
+  const get=id=>P[id]||(P[id]=Object.assign({id,name:DATA.names[id]||String(id),pos:DATA.pos[id]||"",gs:new Set()},Object.fromEntries(COUNT.map(k=>[k,0]))));
+  for(const g of DATA.games){
+    if(!gt.every(t=>t(g)))continue;
+    if(!rt.length){tg.add(g.pk);g.a.forEach(id=>get(id).gs.add(g.pk))}
+    for(const r of g.r){
+      if(!rt.every(t=>t(r)))continue;
+      const p=get(r.p);
+      if(r.k===4){p.NP+=r.np;continue}
+      if(r.k===5){if(st.f.ps==="PR"){p.gs.add(g.pk);tg.add(g.pk)}continue}
+      // with at-bat splits on, a game counts once the player has a plate appearance in it (as MLB counts G)
+      if(!r.k||!rt.length){p.gs.add(g.pk);tg.add(g.pk)}
+      if(r.k===1)p.R++;else if(r.k===2)p.SB++;else if(r.k===3)p.CS++;
+      else{p.PA++;p.NP+=r.np;p.RBI+=r.rbi;const e=r.ev;
+        if(e==="1B"||e==="2B"||e==="3B"||e==="HR"){p.AB++;p.H++;if(e==="2B")p.D++;else if(e==="3B")p.T++;else if(e==="HR")p.HR++}
+        else if(e==="BB")p.BB++;else if(e==="IBB"){p.BB++;p.IBB++}else if(e==="HBP")p.HBP++;
+        else if(e==="SO"){p.AB++;p.SO++}else if(e==="SF")p.SF++;else if(e==="SH")p.SH++;else if(e==="O")p.AB++}
+    }
+  }
+  const list=Object.values(P).map(p=>{p.G=p.gs.size;return p}).filter(p=>p.PA||p.R||p.SB||p.CS||p.G);
+  return {list,teamG:tg.size};
+}
+
+// ---------- tables (same look and behaviour as the hitting page) ----------
+const div=(a,b)=>b?a/b:null;
+function derive(p){
+  const s1=p.H-p.D-p.T-p.HR,TB=s1+2*p.D+3*p.T+4*p.HR;
+  const obpD=p.AB+p.BB+p.HBP+p.SF;
+  const avg=div(p.H,p.AB),obp=div(p.H+p.BB+p.HBP,obpD),slg=div(TB,p.AB);
+  return Object.assign({},p,{TB,XBH:p.D+p.T+p.HR,
+    AVG:avg,OBP:obp,SLG:slg,OPS:obp!=null&&slg!=null?obp+slg:null,
+    BBp:div(p.BB,p.PA),Kp:div(p.SO,p.PA),BBK:div(p.BB,p.SO),
+    ISO:slg!=null?slg-avg:null,
+    BABIP:div(p.H-p.HR,p.AB-p.SO-p.HR+p.SF),
+    wOBA:div(.69*(p.BB-p.IBB)+.72*p.HBP+.88*s1+1.25*p.D+1.59*p.T+2.04*p.HR,p.AB+p.BB-p.IBB+p.HBP+p.SF),
+    SBp:div(p.SB,p.SB+p.CS),PPA:div(p.NP,p.PA),ABHR:p.HR?p.AB/p.HR:null});
+}
+const r3=v=>v==null?"—":(v>=1?v.toFixed(3):v.toFixed(3).replace(/^0/,""));
+const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
+const f2=v=>v==null?"—":v.toFixed(2);
+const f1=v=>v==null?"—":v.toFixed(1);
+const int=v=>v==null?"—":String(v);
+const STD=[["name","Player"],["pos","Pos"],["G","G",int,1],["PA","PA",int,1],["AB","AB",int,1],["R","R",int,1],["H","H",int,1],["D","2B",int,1],["T","3B",int,1],["HR","HR",int,1],["RBI","RBI",int,1],["BB","BB",int,1],["SO","SO",int,0],["SB","SB",int,1],["CS","CS",int,0],["AVG","AVG",r3,1],["OBP","OBP",r3,1],["SLG","SLG",r3,1],["OPS","OPS",r3,1]];
+const ADV=[["name","Player"],["pos","Pos"],["PA","PA",int,1],["BBp","BB%",pct,1],["Kp","K%",pct,0],["BBK","BB/K",f2,1],["ISO","ISO",r3,1],["BABIP","BABIP",r3,1],["wOBA","wOBA",r3,1],["XBH","XBH",int,1],["TB","TB",int,1],["ABHR","AB/HR",f1,0],["HBP","HBP",int,1],["SBp","SB%",pct,1],["PPA","P/PA",f2,1]];
+
+const now=new Date(),thisYear=now.getFullYear();
+const st={season:null,f:{},minPA:0,sort:{std:{k:"PA",asc:false},adv:{k:"wOBA",asc:false}},sel:new Set(),anchor:null};
+try{st.f=JSON.parse(localStorage.getItem("pghSplitF"))||{}}catch(e){}
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const seasonSel=document.getElementById("season");
+for(let y=thisYear;y>=2015;y--)seasonSel.insertAdjacentHTML("beforeend",`<option value="${y}">${y}</option>`);
+seasonSel.addEventListener("change",()=>{st.season=+seasonSel.value;st.sel.clear();st.only=null;load(st.season,false)});
+document.getElementById("minpa").addEventListener("change",e=>{st.minPA=+e.target.value;render()});
+
+let order={std:[],adv:[]},AGG=null;
+function rows(){return AGG.list.map(derive).filter(p=>(st.only?st.only.has(p.name):p.PA>=st.minPA))}
+function sorted(list,s){
+  const out=list.slice();
+  out.sort((a,b)=>{let x=a[s.k],y=b[s.k];
+    if(typeof x==="string"){return s.asc?x.localeCompare(y):y.localeCompare(x)}
+    if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
+    return s.asc?x-y:y-x||b.PA-a.PA});
+  return out;
+}
+function leaders(list,cols){
+  const maxPA=Math.max(0,...list.map(p=>p.PA)),floor=maxPA*.1,L={};
+  cols.forEach(([k,,fmt,hi])=>{if(!fmt||["PA","G","AB","SO","CS","HBP"].includes(k))return;
+    const pool=list.filter(p=>p.PA>=floor&&p[k]!=null);
+    if(!pool.length)return;const best=hi?Math.max(...pool.map(p=>p[k])):Math.min(...pool.map(p=>p[k]));
+    if(hi&&best===0)return;L[k]=best});
+  L.floor=floor;return L;
+}
+function totals(){
+  // the whole team in this split; with Filter on, just the filtered players
+  const src=st.only?AGG.list.filter(p=>st.only.has(p.name)):AGG.list;
+  const t={name:"Totals",pos:""};COUNT.forEach(k=>t[k]=src.reduce((a,p)=>a+p[k],0));
+  t.G=st.only?Math.max(0,...src.map(p=>p.G)):AGG.teamG;
+  return derive(t);
+}
+function table(id,cols){
+  const el=document.getElementById(id);
+  const s=st.sort[id],list=rows(),srt=sorted(list,s),L=leaders(list,cols),tot=totals();
+  order[id]=srt.map(p=>p.name);
+  const head=cols.map(([k,l])=>`<th data-k="${k}" class="${k==="pos"?"pos ":""}${s.k===k?"on"+(s.asc?" asc":""):""}" scope="col">${l}</th>`).join("");
+  const body=srt.length?srt.map(p=>`<tr data-n="${esc(p.name)}" class="${st.sel.has(p.name)?"sel":""}">`+cols.map(([k,,fmt])=>{
+      if(!fmt)return `<td class="${k==="pos"?"pos":""}">${esc(p[k])}</td>`;
+      const lead=L[k]!=null&&p[k]===L[k]&&p.PA>=L.floor;
+      return `<td${lead?' class="lead"':""}>${fmt(p[k])}</td>`}).join("")+"</tr>").join("")
+    :`<tr><td class="empty" colspan="${cols.length}">${AGG.list.length?`No hitters with ${st.minPA}+ PA in this split.`:"No plate appearances match this combination of splits."}</td></tr>`;
+  const foot=AGG.list.length?"<tr>"+cols.map(([k,,fmt])=>k==="name"?"<td>Totals</td>":k==="pos"?"<td></td>":`<td>${fmt(tot[k])}</td>`).join("")+"</tr>":"";
+  el.innerHTML=`<thead><tr>${head}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`;
+}
+function paintSel(){
+  document.querySelectorAll("tbody tr[data-n]").forEach(tr=>tr.classList.toggle("sel",st.sel.has(tr.dataset.n)));
+  const n=st.sel.size,sb=document.getElementById("selbar");
+  if(st.only){sb.innerHTML=`<span class="shown">Showing ${st.only.size} filtered player${st.only.size>1?"s":""}</span><button type="button" id="flt" aria-pressed="true">Filter</button><button type="button" id="clr">Clear</button>`;return}
+  sb.innerHTML=n?`<span>${n} highlighted</span><button type="button" id="flt" aria-pressed="false">Filter</button><button type="button" id="clr">Clear</button>`:"";
+}
+const fmtDate=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+function render(){
+  if(!DATA)return;
+  AGG=aggregate();
+  document.querySelectorAll(".f[data-f]").forEach(l=>l.classList.toggle("on",!!st.f[l.dataset.f]));
+  const picked=FLAT.filter(f=>st.f[f.id]).map(f=>`<span class="chip">${esc(f.o.find(o=>o[0]===st.f[f.id])[1])}</span>`);
+  document.getElementById("reset").hidden=!picked.length;
+  const pa=AGG.list.reduce((a,p)=>a+p.PA,0);
+  let note=`<strong>${DATA.season}</strong> · ${picked.length?picked.join(" · "):"all games"} · ${AGG.teamG} team game${AGG.teamG===1?"":"s"}, ${pa.toLocaleString()} PA`;
+  if(DATA.stale)note+=` · <span class="warn">couldn't reach MLB, showing saved data</span>`;
+  if(DATA.missing)note+=` · <span class="warn">${DATA.missing} game${DATA.missing>1?"s":""} failed to load (reload to retry)</span>`;
+  document.getElementById("range").innerHTML=note;
+  document.getElementById("asof").textContent="Through "+fmtDate(DATA.last);
+  table("std",STD);table("adv",ADV);paintSel();
+}
+function renderEmpty(){["std","adv"].forEach(id=>document.getElementById(id).innerHTML="");document.getElementById("groups").innerHTML="";document.getElementById("asof").textContent=""}
+document.getElementById("selbar").addEventListener("click",e=>{
+  if(e.target.id==="clr")clearAll();
+  if(e.target.id==="flt"){if(st.only){st.only=null}else if(st.sel.size){st.only=new Set(st.sel)}render()}
+});
+function clearAll(){st.sel.clear();st.anchor=null;if(st.only){st.only=null;render()}else paintSel()}
+
+// sorting
+["std","adv"].forEach(id=>document.getElementById(id).addEventListener("click",e=>{
+  const th=e.target.closest("th");if(!th)return;const k=th.dataset.k,s=st.sort[id];
+  if(s.k===k)s.asc=!s.asc;else{s.k=k;s.asc=(k==="name"||k==="pos")}
+  table(id,id==="std"?STD:ADV);paintSel();
+}));
+
+// selection: click, drag, ctrl, shift
+let drag=null;
+function range(id,a,b){const o=order[id],i=o.indexOf(a),j=o.indexOf(b);if(i<0||j<0)return[b];return o.slice(Math.min(i,j),Math.max(i,j)+1)}
+["std","adv"].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener("pointerdown",e=>{
+    const tr=e.target.closest("tbody tr[data-n]");if(!tr||e.button!==0)return;
+    const n=tr.dataset.n,add=e.ctrlKey||e.metaKey;
+    if(e.pointerType!=="mouse"){if(st.sel.has(n))st.sel.delete(n);else st.sel.add(n);st.anchor=n;paintSel();return}
+    e.preventDefault();
+    if(e.shiftKey&&st.anchor){const base=add?new Set(st.sel):new Set();range(id,st.anchor,n).forEach(x=>base.add(x));st.sel=base;paintSel();return}
+    if(add){if(st.sel.has(n))st.sel.delete(n);else st.sel.add(n);st.anchor=n;paintSel();return}
+    const only=st.sel.size===1&&st.sel.has(n);
+    drag={id,start:n,moved:false,toggleOff:only};
+    st.sel=new Set([n]);st.anchor=n;paintSel();
+  });
+  el.addEventListener("pointerover",e=>{
+    if(!drag||drag.id!==id)return;const tr=e.target.closest("tbody tr[data-n]");if(!tr)return;
+    if(tr.dataset.n!==drag.start)drag.moved=true;
+    st.sel=new Set(range(id,drag.start,tr.dataset.n));paintSel();
+  });
+});
+window.addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.toggleOff){st.sel.clear();st.anchor=null;paintSel()}drag=null});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(document.body.classList.contains("open"))closeMenu();else clearAll()}});
+
+// menu
+const nav=document.body,btn=document.getElementById("menuBtn");
+function closeMenu(){nav.classList.remove("open");btn.setAttribute("aria-expanded","false");btn.focus()}
+btn.addEventListener("click",()=>{nav.classList.add("open");btn.setAttribute("aria-expanded","true");document.querySelector(".drawer a").focus()});
+document.getElementById("scrim").addEventListener("click",closeMenu);
+document.querySelectorAll(".drawer a[href='#']").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();if(a.hasAttribute("aria-current"))closeMenu()}));
+
+// for checking totals from the browser console
+window.PGHSplits={get data(){return DATA},aggregate,st,render,buildGroups};
+
+st.season=now.getMonth()<2?thisYear-1:thisYear;
+seasonSel.value=String(st.season);
+load(st.season,true);
+}
+</script>
+</body>
+</html>
