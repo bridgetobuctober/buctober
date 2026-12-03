@@ -13,6 +13,7 @@ Built as a preview in Claude (chat) on Dec 1–2, 2026. **Next phase: make every
 | `schedule.html` | Schedule |
 | `roster.html` | Roster (depth chart, 40-man, active, transactions) |
 | `standings.html` | NL standings |
+| `game.html` | One game: Box score, Plays, Videos, Recap (opened from the schedule; **already live** from the API) |
 | `Pirates Stats.cmd` | Launcher: opens `hitting.html` in an Edge `--app` window with its own profile (`%LOCALAPPDATA%\PiratesStatsApp`), so it has no tabs, extensions or address bar |
 
 Each page is a single self-contained HTML file with inline CSS and JS. The data is currently **embedded** as JS arrays or CSV strings (a snapshot pulled Dec 1, 2026). The menu links between pages with relative `href`s and opens them in the same window.
@@ -69,6 +70,16 @@ Each page is a single self-contained HTML file with inline CSS and JS. The data 
 - **Next 7 and Next 14 days cards:** teams with records entering the game, ballpark, time (ET), and probables with W-L in parentheses.
 - A gold left edge on a card marks a home game.
 - **Preview hack:** `TODAY` is hard-coded to `2026-09-14` so the past and future views have content. Live version: use the real date.
+
+### Game (`game.html`)
+- Opened from the schedule: the **Box ›** link on a played row, double-clicking a played row, or clicking a Last 7 days card. URL is `game.html?date=YYYY-MM-DD&g=N` (`g` = game of a doubleheader); the page looks up the `gamePk` from the schedule API. `game.html?pk=…` also works.
+- Header has a back arrow (`history.back()`, falls back to `schedule.html`) left of the ☰ menu. Title is "Away at Home" with Pirates in gold.
+- Top: line score (R H E, team records after the game) and W / L / SV with the pitcher's record.
+- **Tabs** (kept in the URL hash, e.g. `#plays`): Box score | Plays | Videos | Recap.
+  - **Box score:** each team's batters (AB R H RBI HR BB K LOB, season AVG/OPS; subs indented with their a-/b- notes) and pitchers (IP H R ER BB K HR PC-ST, ERA, decision note), plus the API's batting/baserunning/fielding notes and game info. Rows highlight like every other table.
+  - **Plays:** by half-inning with R/H/E/LOB, substitutions and steals as dim lines, scoring plays with a gold edge and the score; each at-bat has a collapsible pitch list (pitch, type, mph, count, ABS challenges). All plays / Scoring plays chips.
+  - **Videos** and **Recap** use `/api/v1/game/{pk}/content` and load only when their tab is opened. Videos show small thumbnails; a video loads only when clicked (mp4Avc playback). The recap keeps only paragraphs and plain links from the MLB.com article (embeds and scripts are dropped).
+- Box score and plays come from `/api/v1.1/game/{pk}/feed/live`. A Refresh button shows for games that aren't final.
 
 ### Roster (`roster.html`)
 - **Tabs:** Depth chart (default) | 40-man roster | Active roster | Transactions. No coaches tab and no non-roster tab (the owner may add NRI in spring).
@@ -128,7 +139,7 @@ The Pirates' `teamId` is **134**. The NL's `leagueId` is **104**. Opponents used
 ## Live data plan (next step)
 
 1. Replace the embedded arrays in each page with `fetch()` calls to the endpoints above when the page loads, and compute everything client-side the same way it is now.
-2. **First, check that `fetch` to statsapi.mlb.com works from a `file://` page** (origin `null`) in the Edge app window. The API is public, so it should send permissive CORS headers. If it doesn't, either:
+2. **Check that `fetch` to statsapi.mlb.com works from a `file://` page** (the API sends `Access-Control-Allow-Origin: *`, checked Dec 3, 2026; `game.html` already relies on it) (origin `null`) in the Edge app window. The API is public, so it should send permissive CORS headers. If it doesn't, either:
    - run a tiny local server (e.g. `python -m http.server`) from the launcher, or
    - add a one-click Python script that downloads JSON into a `data/` folder that the pages read.
 3. Add a refresh button and an "updated N min ago" note on each page.

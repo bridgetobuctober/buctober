@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pirates Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* One game, opened from the schedule. Box score, plays, videos and recap,
+   all live from the MLB Stats API. Videos and the recap load only when their tab is opened,
+   and a video loads only when its thumbnail is clicked (no autoplaying media). */
+:root{color-scheme:dark;--bg:#333333;--ink:#DDDDDD;--gold:#997E3B;--red:#AB1E2E;--line:#454545;--row:#383838;--dim:#9a9a9a;--bar:#2b2b2b;--card:#2e2e2e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Barlow",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+a{color:var(--gold)}
+.top{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:2px solid var(--gold)}
+.topin{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px max(2vw,16px)}
+.menu-btn,.back{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;display:grid;place-items:center;cursor:pointer;flex:none}
+.menu-btn:hover,.menu-btn:focus-visible,.back:hover,.back:focus-visible{border-color:var(--gold);outline:none}
+.menu-btn span{display:block;width:18px;height:2px;background:var(--ink);box-shadow:0 -6px var(--ink),0 6px var(--ink)}
+.back svg{width:20px;height:20px;stroke:var(--ink);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+h1{font:700 clamp(26px,3.4vw,36px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 0 4px;letter-spacing:-.01em}
+h1 b{color:var(--gold)}
+.asof{margin-left:auto;color:var(--dim);font-size:14px;text-align:right;line-height:1.3}
+.asof strong{white-space:nowrap;color:var(--ink);font:600 18px "Barlow Semi Condensed",sans-serif}
+.logo{height:56px;width:auto;flex:none;margin:-4px 0 -4px 8px}
+main{max-width:1400px;margin:0 auto;padding:18px max(2vw,16px) 40px}
+/* line score */
+.ls{display:inline-block;max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:8px;vertical-align:top}
+.ls table{width:auto}
+.ls td.t{font:600 17px "Barlow Semi Condensed",sans-serif;padding-right:22px}
+.ls td.t small{font:500 13px "Barlow",sans-serif;color:var(--dim);margin-left:6px}
+.ls th.n,.ls td.n{min-width:30px;text-align:center;padding:6px 7px}
+.ls .rhe{font-weight:700}
+.ls th.rhe:first-of-type,.ls td.rhe.r{border-left:1px solid var(--line)}
+.ls td.lose{color:var(--dim)}
+.head{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-start;margin-bottom:18px}
+.dec{font-size:15px;line-height:1.7;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px}
+.dec dt{color:var(--gold);font-weight:600}
+.dec dd{margin:0}
+.ct{color:var(--dim);font-variant-numeric:tabular-nums}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 16px}
+.tab{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font:600 16px "Barlow Semi Condensed",sans-serif}
+.tab:hover{border-color:var(--gold)}
+.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tab[aria-selected=true],.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#000}
+/* tables */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:separate;border-spacing:0;width:100%;font:15px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{background:var(--bar);font-weight:600;border-bottom:2px solid var(--gold)}
+th.n,td.n{text-align:right}
+.hl tbody tr{cursor:pointer;user-select:none}
+.hl tbody tr td{background:var(--bg)}
+.hl tbody tr:nth-child(even) td{background:var(--row)}
+.hl tbody tr:hover td{background:#3e3e3e}
+.hl th:first-child,.hl td:first-child{position:sticky;left:0;z-index:1}
+.hl th:first-child{z-index:2}
+td.sub{padding-left:26px}
+td .pos{color:var(--dim);font-size:13px;margin-left:6px}
+td .nt{color:var(--dim)}
+td .dc{color:var(--gold);font-size:13px;margin-left:6px}
+tfoot td{background:var(--bar)!important;font-weight:700;border-bottom:0}
+tbody tr.sel td{background:var(--gold)!important;color:#000!important}
+tbody tr.sel td .pos,tbody tr.sel td .nt,tbody tr.sel td .dc{color:#000}
+.box{display:grid;gap:26px}
+@media(min-width:1180px){.box{grid-template-columns:1fr 1fr}}
+.team h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px;display:flex;gap:10px;align-items:baseline}
+.team h2 small{font:400 14px "Barlow",sans-serif;color:var(--dim)}
+.team .scroll+.scroll,.team .notes+.scroll{margin-top:14px}
+.notes{font-size:14px;line-height:1.55;margin:10px 2px 0;color:var(--ink)}
+.notes p{margin:0 0 4px}
+.notes h4{font:600 13px "Barlow",sans-serif;letter-spacing:.06em;color:var(--gold);margin:10px 0 2px}
+.notes b{color:var(--dim);font-weight:600}
+.info{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
+/* plays */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:19px;background:transparent;cursor:pointer;font:600 15px "Barlow Semi Condensed",sans-serif}
+.chip:hover{border-color:var(--gold)}
+.half{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.half h3{margin:0;background:var(--bar);padding:8px 14px;font:700 19px "Barlow Condensed",sans-serif;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-bottom:2px solid var(--gold)}
+.half h3 small{font:400 14px "Barlow",sans-serif;color:var(--dim)}
+.half h3 .rh{margin-left:auto;font:600 15px "Barlow Semi Condensed",sans-serif;color:var(--dim)}
+.play{display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:2px 14px;padding:8px 14px;border-top:1px solid var(--line);font-size:15px;align-items:baseline}
+.play:first-of-type{border-top:0}
+.play:nth-child(odd){background:var(--row)}
+.play .ev{font:600 15px "Barlow Semi Condensed",sans-serif}
+.play .scr{font:700 15px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.play.run{box-shadow:inset 3px 0 var(--gold)}
+.play.run .ev{color:var(--gold)}
+.play.act{color:var(--dim);font-size:14px;padding-top:5px;padding-bottom:5px}
+.play.act .ev{font-size:14px}
+.play details{grid-column:2/-1;font-size:14px;color:var(--dim)}
+.play summary{cursor:pointer;width:max-content;max-width:100%}
+.play summary:hover{color:var(--ink)}
+.play ol{margin:4px 0 2px;padding-left:22px;font-variant-numeric:tabular-nums}
+.play ol .ch{color:var(--gold)}
+@media(max-width:600px){.play{grid-template-columns:minmax(0,1fr) auto}.play .ev{grid-column:1/-1}.play .scr{grid-column:2;grid-row:2}}
+/* videos */
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.vid{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.vid .frame{position:relative;aspect-ratio:16/9;background:#222;border:0;padding:0;cursor:pointer;display:block;width:100%}
+.vid .frame img{width:100%;height:100%;object-fit:cover;display:block}
+.vid .frame .pl{position:absolute;inset:auto auto 8px 8px;background:rgba(0,0,0,.75);color:#fff;border-radius:6px;padding:2px 8px 2px 6px;font:600 13px "Barlow Semi Condensed",sans-serif;display:flex;gap:5px;align-items:center}
+.vid .frame .pl::before{content:"";border-left:9px solid var(--gold);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.vid .frame:hover .pl,.vid .frame:focus-visible .pl{outline:2px solid var(--gold)}
+.vid video{width:100%;aspect-ratio:16/9;display:block;background:#000}
+.vid p{margin:0;padding:10px 12px 12px;font-size:15px;line-height:1.35}
+.vid.cg{border-color:var(--gold)}
+/* recap */
+.recap{max-width:760px}
+.recap h2{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:0 0 6px}
+.recap .by{color:var(--dim);font-size:14px;margin:0 0 14px}
+.recap img{width:100%;border-radius:8px;display:block;margin-bottom:14px}
+.recap .body p{margin:0 0 14px;line-height:1.6;font-size:17px}
+.empty{padding:40px 16px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:10px}
+.empty button{margin-top:12px;min-height:40px;padding:0 16px;border:1px solid var(--gold);border-radius:8px;background:transparent;cursor:pointer}
+.note{color:var(--dim);font-size:13px;margin-top:22px;line-height:1.5}
+.rf{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:14px;margin-left:8px}
+.rf:hover{border-color:var(--gold)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--bar);border-right:2px solid var(--gold);transform:translateX(-102%);transition:transform .22s ease;z-index:31;padding:18px 0}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .drawer{transform:none}
+.drawer h3{font:700 22px "Barlow Condensed",sans-serif;margin:0 20px 12px;color:var(--gold)}
+.drawer a{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 20px;color:var(--ink);text-decoration:none;border-left:3px solid transparent}
+.drawer a:hover,.drawer a:focus-visible{background:#353535;outline:none}
+.drawer a.soon{color:var(--dim)}
+.drawer a.soon em{font-style:normal;font-size:13px}
+.drawer hr{border:0;border-top:1px solid var(--line);margin:8px 20px}
+@media(max-width:600px){.asof{display:none}.logo{margin-left:auto}table{font-size:14px}th,td{padding:6px 7px}.tab{padding:0 12px;font-size:15px}.logo{height:44px}}
+@media(prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <button class="back" id="backBtn" aria-label="Back" title="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><span></span></button>
+    <h1 id="title"><b>Pirates</b> Game</h1>
+    <div class="asof"><strong id="stat"></strong><br><span id="where"></span></div>
+    <img class="logo" src="Images/small%20logo.png" alt="Bridge to Buctober logo">
+  </div>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" aria-label="Views">
+  <h3>Pirates Stats</h3>
+  <a href="hitting.html">Hitting stats</a>
+  <a href="pitching.html">Pitching stats</a>
+  <a href="#" class="soon">Hitting splits <em>Soon</em></a>
+  <a href="#" class="soon">Pitching splits <em>Soon</em></a>
+  <hr>
+  <a href="roster.html">Roster</a>
+  <a href="schedule.html">Schedule</a>
+  <a href="standings.html">Standings</a>
+  <hr>
+  <a href="#" class="soon">About <em>Soon</em></a>
+</nav>
+
+<main>
+  <div class="head" id="head"></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="view"><div class="empty">Loading the game…</div></div>
+  <p class="note" id="foot">Box score and plays from the MLB Stats API (statsapi.mlb.com); videos and recap from MLB.com, loaded only when you open their tab. Click a player row to highlight it; drag, Ctrl-click and Shift-click work like the stats pages, and Esc clears.</p>
+</main>
+
+<script>
+{
+const API="https://statsapi.mlb.com";
+const PIT=134;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tz="America/New_York";
+const fDate=new Intl.DateTimeFormat("en-US",{timeZone:tz,weekday:"short",month:"short",day:"numeric",year:"numeric"});
+const fTime=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:"numeric",minute:"2-digit"});
+const view=document.getElementById("view");
+const TABS=[{id:"box",label:"Box score"},{id:"plays",label:"Plays"},{id:"videos",label:"Videos"},{id:"recap",label:"Recap"}];
+const st={tab:TABS.some(t=>"#"+t.id===location.hash)?location.hash.slice(1):"box",sel:new Set(),anchor:null,scoring:false,feed:null,content:null,contentErr:null,pk:null};
+
+async function getJSON(url){const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+
+// ---------- which game: ?pk=… or ?date=YYYY-MM-DD&g=1 (g = game of a doubleheader)
+async function findPk(){
+  const q=new URLSearchParams(location.search);
+  if(q.get("pk"))return q.get("pk");
+  const date=q.get("date");if(!/^\d{4}-\d{2}-\d{2}$/.test(date||""))throw new Error("No game was picked.");
+  const g=+(q.get("g")||1);
+  const s=await getJSON(`${API}/api/v1/schedule?sportId=1&teamId=${PIT}&date=${date}`);
+  const games=(s.dates[0]||{}).games||[];
+  const live=games.filter(x=>x.status.codedGameState!=="D"&&x.officialDate===date);
+  const hit=live.find(x=>x.gameNumber===g)||live[0];
+  if(!hit)throw new Error("No Pirates game found on "+date+".");
+  return hit.gamePk;
+}
+
+// ---------- header + line score
+function teamName(t){return t.teamName||t.name}
+function rec(t){const r=t.record&&t.record.leagueRecord;return r?`${r.wins}-${r.losses}`:""}
+function renderHead(){
+  const d=st.feed.gameData,l=st.feed.liveData,a=d.teams.away,h=d.teams.home;
+  const aP=a.id===PIT,hP=h.id===PIT;
+  const nm=(t,p)=>p?`<b>${esc(teamName(t))}</b>`:esc(teamName(t));
+  document.getElementById("title").innerHTML=`${nm(a,aP)} at ${nm(h,hP)}`;
+  document.title=`${teamName(a)} at ${teamName(h)} · ${d.datetime.officialDate}`;
+  const status=d.status.detailedState;
+  const final=d.status.abstractGameState==="Final";
+  const ls=l.linescore;
+  const ar=ls.teams.away.runs??0,hr=ls.teams.home.runs??0;
+  document.getElementById("stat").textContent=final?`Final · ${teamName(a)} ${ar}, ${teamName(h)} ${hr}`:status;
+  document.getElementById("where").textContent=`${fDate.format(new Date(d.datetime.dateTime))} · ${d.venue.name}`;
+  const n=Math.max(ls.scheduledInnings||9,ls.innings.length);
+  let hd="<th></th>",ra="",rh="";
+  for(let i=0;i<n;i++){
+    const inn=ls.innings[i];hd+=`<th class="n">${i+1}</th>`;
+    ra+=`<td class="n">${inn&&inn.away.runs!=null?inn.away.runs:""}</td>`;
+    rh+=`<td class="n">${inn&&inn.home.runs!=null?inn.home.runs:(inn&&final?"X":"")}</td>`;
+  }
+  const t=(s)=>`<td class="n rhe r">${s.runs??0}</td><td class="n rhe">${s.hits??0}</td><td class="n rhe">${s.errors??0}</td>`;
+  const aLose=final&&ar<hr,hLose=final&&hr<ar;
+  const line=`<div class="ls"><table><thead><tr>${hd}<th class="n rhe">R</th><th class="n rhe">H</th><th class="n rhe">E</th></tr></thead><tbody>
+    <tr><td class="t${aLose?" lose":""}">${esc(teamName(a))}<small>${esc(rec(a))}</small></td>${ra}${t(ls.teams.away)}</tr>
+    <tr><td class="t${hLose?" lose":""}">${esc(teamName(h))}<small>${esc(rec(h))}</small></td>${rh}${t(ls.teams.home)}</tr></tbody></table></div>`;
+  // decisions with the pitcher's line note, e.g. (W, 8-9)
+  const box=l.boxscore.teams,dec=l.decisions||{};
+  const note=p=>{if(!p)return"";for(const s of["away","home"]){const x=box[s].players["ID"+p.id];if(x&&x.stats.pitching&&x.stats.pitching.note)return x.stats.pitching.note.replace(/^\(|\)$/g,"").replace(/^[A-Z]+,\s*/,"")}return""};
+  const row=(k,p)=>p?`<dt>${k}</dt><dd>${esc(p.fullName)} <span class="ct">(${esc(note(p))})</span></dd>`:"";
+  const decs=dec.winner?`<dl class="dec">${row("W",dec.winner)}${row("L",dec.loser)}${row("SV",dec.save)}</dl>`:"";
+  const rf=final?"":`<button class="rf" id="refresh">Refresh</button>`;
+  document.getElementById("head").innerHTML=line+decs+rf;
+  const b=document.getElementById("refresh");if(b)b.addEventListener("click",load);
+}
+
+// ---------- box score
+const AVG=v=>v==null||v===""?"":v;
+function battingTable(side){
+  const T=st.feed.liveData.boxscore.teams[side];
+  const ps=T.batters.map(id=>T.players["ID"+id]).filter(p=>p&&p.battingOrder);
+  ps.sort((x,y)=>+x.battingOrder-+y.battingOrder);
+  const rows=ps.map(p=>{
+    const s=p.stats.batting||{},ss=p.seasonStats.batting||{};
+    const sub=+p.battingOrder%100!==0;
+    const pos=(p.allPositions||[p.position]).map(x=>x.abbreviation).join("-");
+    return `<tr data-id="p${p.person.id}"><td class="${sub?"sub":""}">${s.note?`<span class="nt">${esc(s.note)}</span>`:""}${esc(p.person.fullName)}<span class="pos">${esc(pos)}</span></td>
+      <td class="n">${s.atBats??0}</td><td class="n">${s.runs??0}</td><td class="n">${s.hits??0}</td><td class="n">${s.rbi??0}</td><td class="n">${s.homeRuns??0}</td><td class="n">${s.baseOnBalls??0}</td><td class="n">${s.strikeOuts??0}</td><td class="n">${s.leftOnBase??0}</td><td class="n">${AVG(ss.avg)}</td><td class="n">${AVG(ss.ops)}</td></tr>`;
+  }).join("");
+  const t=T.teamStats.batting;
+  return `<div class="scroll"><table class="hl"><thead><tr><th>Batters</th><th class="n">AB</th><th class="n">R</th><th class="n">H</th><th class="n">RBI</th><th class="n">HR</th><th class="n">BB</th><th class="n">K</th><th class="n">LOB</th><th class="n">AVG</th><th class="n">OPS</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td>Totals</td><td class="n">${t.atBats}</td><td class="n">${t.runs}</td><td class="n">${t.hits}</td><td class="n">${t.rbi}</td><td class="n">${t.homeRuns}</td><td class="n">${t.baseOnBalls}</td><td class="n">${t.strikeOuts}</td><td class="n">${t.leftOnBase}</td><td></td><td></td></tr></tfoot></table></div>`;
+}
+function pitchingTable(side){
+  const T=st.feed.liveData.boxscore.teams[side];
+  const rows=T.pitchers.map(id=>T.players["ID"+id]).filter(Boolean).map(p=>{
+    const s=p.stats.pitching||{},ss=p.seasonStats.pitching||{};
+    return `<tr data-id="p${p.person.id}"><td>${esc(p.person.fullName)}${s.note?`<span class="dc">${esc(s.note)}</span>`:""}</td>
+      <td class="n">${s.inningsPitched??"0.0"}</td><td class="n">${s.hits??0}</td><td class="n">${s.runs??0}</td><td class="n">${s.earnedRuns??0}</td><td class="n">${s.baseOnBalls??0}</td><td class="n">${s.strikeOuts??0}</td><td class="n">${s.homeRuns??0}</td><td class="n">${s.numberOfPitches??0}-${s.strikes??0}</td><td class="n">${AVG(ss.era)}</td></tr>`;
+  }).join("");
+  const t=T.teamStats.pitching;
+  return `<div class="scroll"><table class="hl"><thead><tr><th>Pitchers</th><th class="n">IP</th><th class="n">H</th><th class="n">R</th><th class="n">ER</th><th class="n">BB</th><th class="n">K</th><th class="n">HR</th><th class="n">PC-ST</th><th class="n">ERA</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td>Totals</td><td class="n">${t.inningsPitched}</td><td class="n">${t.hits}</td><td class="n">${t.runs}</td><td class="n">${t.earnedRuns}</td><td class="n">${t.baseOnBalls}</td><td class="n">${t.strikeOuts}</td><td class="n">${t.homeRuns}</td><td class="n">${t.numberOfPitches??""}-${t.strikes??""}</td><td></td></tr></tfoot></table></div>`;
+}
+function fields(list){return (list||[]).map(f=>f.value?`<p><b>${esc(f.label)}:</b> ${esc(f.value)}</p>`:`<p>${esc(f.label)}</p>`).join("")}
+function teamBlock(side){
+  const T=st.feed.liveData.boxscore.teams[side],g=st.feed.gameData.teams[side];
+  const notes=(T.note||[]).map(n=>`<p>${esc(n.label)}-${esc(n.value)}</p>`).join("");
+  const info=(T.info||[]).map(s=>`<h4>${esc(s.title)}</h4>${fields(s.fieldList)}`).join("");
+  return `<section class="team"><h2>${esc(g.name)}<small>${esc(rec(g))}</small></h2>${battingTable(side)}
+    ${notes||info?`<div class="notes">${notes}${info}</div>`:""}
+    ${pitchingTable(side)}</section>`;
+}
+function boxView(){
+  const B=st.feed.liveData.boxscore;
+  const pn=(B.pitchingNotes||[]).map(n=>`<p>${esc(n)}</p>`).join("");
+  return `<div class="box">${teamBlock("away")}${teamBlock("home")}</div><div class="notes info">${pn}${fields(B.info)}</div>`;
+}
+
+// ---------- plays
+const ORD=n=>n+(["th","st","nd","rd"][(n%100-20)%10]||["th","st","nd","rd"][n%100]||"th");
+const SKIP=new Set(["game_advisory","batter_timeout","mound_visit"]);
+function pitchList(play){
+  const p=play.playEvents.filter(e=>e.isPitch);
+  if(!p.length)return"";
+  const li=p.map(e=>{
+    const d=e.details,sp=e.pitchData&&e.pitchData.startSpeed;
+    const ch=e.reviewDetails?` <span class="ch">· challenged by ${esc((e.reviewDetails.player||{}).fullName||"")}, ${e.reviewDetails.isOverturned?"overturned":"upheld"}</span>`:"";
+    return `<li>${esc(d.description)}${d.type?` · ${esc(d.type.description)}`:""}${sp?` · ${sp.toFixed(1)} mph`:""} <span>(${e.count.balls}-${e.count.strikes})</span>${ch}</li>`;
+  }).join("");
+  return `<details><summary>${p.length} pitch${p.length>1?"es":""}</summary><ol>${li}</ol></details>`;
+}
+function playsView(){
+  const F=st.feed,plays=F.liveData.plays.allPlays,ls=F.liveData.linescore;
+  const ab=t=>t.abbreviation||teamName(t);
+  const A=ab(F.gameData.teams.away),H=ab(F.gameData.teams.home);
+  const halves=[];let cur=null;
+  plays.forEach(p=>{
+    const k=p.about.inning+p.about.halfInning;
+    if(!cur||cur.k!==k){cur={k,inning:p.about.inning,top:p.about.isTopInning,plays:[]};halves.push(cur)}
+    cur.plays.push(p);
+  });
+  let html=`<div class="chips"><button class="chip" data-f="all" aria-pressed="${!st.scoring}">All plays</button><button class="chip" data-f="scoring" aria-pressed="${st.scoring}">Scoring plays</button></div>`;
+  let any=false;
+  halves.forEach(h=>{
+    const items=[];
+    h.plays.forEach(p=>{
+      const run=p.about.isScoringPlay;
+      if(!st.scoring)p.playEvents.forEach(e=>{
+        if(e.type==="action"&&e.details.description&&!SKIP.has(e.details.eventType))
+          items.push(`<div class="play act"><span class="ev">${esc(e.details.event||"")}</span><span>${esc(e.details.description)}</span><span></span></div>`);
+      });
+      if(st.scoring&&!run)return;
+      if(!p.result.description)return;
+      const scr=run?`${esc(A)} ${p.result.awayScore} · ${esc(H)} ${p.result.homeScore}`:"";
+      items.push(`<div class="play${run?" run":""}"><span class="ev">${esc(p.result.event||"")}</span><span>${esc(p.result.description)}</span><span class="scr">${scr}</span>${pitchList(p)}</div>`);
+    });
+    if(!items.length)return;any=true;
+    const inn=ls.innings[h.inning-1],s=inn?(h.top?inn.away:inn.home):null;
+    const bat=h.top?F.gameData.teams.away:F.gameData.teams.home;
+    html+=`<section class="half"><h3>${h.top?"Top":"Bottom"} ${ORD(h.inning)} <small>${esc(teamName(bat))} batting</small>${s?`<span class="rh">${s.runs??0} R · ${s.hits??0} H · ${s.errors??0} E · ${s.leftOnBase??0} LOB</span>`:""}</h3>${items.join("")}</section>`;
+  });
+  if(!any)html+=`<div class="empty">${st.scoring?"No runs scored yet.":"No plays yet."}</div>`;
+  return html;
+}
+
+// ---------- videos + recap (MLB content, loaded on first use)
+async function loadContent(){
+  if(st.content||st.contentLoading)return;
+  st.contentLoading=true;st.contentErr=null;
+  try{st.content=await getJSON(`${API}/api/v1/game/${st.pk}/content`)}catch(e){st.contentErr=e.message}
+  st.contentLoading=false;render();
+}
+function cut(img,w){const c=(img&&img.cuts)||[];let best=null;c.forEach(x=>{if(x.width>=w&&x.aspectRatio==="16:9"&&(!best||x.width<best.width))best=x});return best?best.src:(c[0]||{}).src||""}
+function videosView(){
+  if(st.contentErr)return `<div class="empty">Couldn't load videos (${esc(st.contentErr)}).<br><button id="retryC">Try again</button></div>`;
+  if(!st.content){loadContent();return `<div class="empty">Loading videos…</div>`}
+  const items=((st.content.highlights||{}).highlights||{}).items||[];
+  if(!items.length)return `<div class="empty">No videos for this game yet.</div>`;
+  const list=items.map(x=>({x,mp4:((x.playbacks||[]).find(p=>p.name==="mp4Avc")||{}).url,cg:/^condensed game/i.test(x.headline||"")}))
+    .filter(v=>v.mp4).sort((a,b)=>(b.cg-a.cg)||String(a.x.date).localeCompare(String(b.x.date)));
+  return `<div class="vids">${list.map(v=>`<article class="vid${v.cg?" cg":""}"><button class="frame" data-src="${esc(v.mp4)}" aria-label="Play: ${esc(v.x.headline)}"><img loading="lazy" alt="" src="${esc(cut(v.x.image,320))}"><span class="pl">${esc((v.x.duration||"").replace(/^00:/,""))}</span></button><p>${esc(v.x.headline)}</p></article>`).join("")}</div>`;
+}
+// keep only paragraphs and plain links from the MLB article (drops embeds, scripts, social posts)
+function cleanBody(html){
+  const doc=new DOMParser().parseFromString(html||"","text/html");
+  const out=[];
+  doc.body.querySelectorAll("p").forEach(p=>{
+    if(p.closest("blockquote,div[class*=embed],figure"))return;
+    const walk=n=>[...n.childNodes].map(c=>{
+      if(c.nodeType===3)return esc(c.textContent);
+      if(c.nodeType!==1)return"";
+      const tag=c.tagName.toLowerCase();
+      if(tag==="a"){const h=c.getAttribute("href")||"";return /^https:\/\//.test(h)?`<a href="${esc(h)}" target="_blank" rel="noopener">${walk(c)}</a>`:walk(c)}
+      if(["b","strong","em","i"].includes(tag))return `<${tag}>${walk(c)}</${tag}>`;
+      if(["script","style","iframe","svg"].includes(tag))return"";
+      return walk(c);
+    }).join("");
+    // MLB often puts several paragraphs in one <p>, split by blank lines
+    walk(p).split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).forEach(x=>out.push(`<p>${x}</p>`));
+  });
+  return out.join("");
+}
+function recapView(){
+  if(st.contentErr)return `<div class="empty">Couldn't load the recap (${esc(st.contentErr)}).<br><button id="retryC">Try again</button></div>`;
+  if(!st.content){loadContent();return `<div class="empty">Loading the recap…</div>`}
+  const e=st.content.editorial||{};
+  const r=(e.recap&&e.recap.mlb)||(e.wrap&&e.wrap.mlb)||null;
+  if(!r||!r.body)return `<div class="empty">No recap for this game yet.</div>`;
+  const by=(r.contributors||[]).map(c=>c.name).filter(Boolean).join(", ");
+  const when=r.date?fDate.format(new Date(r.date)):"";
+  return `<article class="recap"><h2>${esc(r.headline)}</h2><p class="by">${by?esc(by)+" · ":""}MLB.com${when?" · "+esc(when):""}</p>${r.image?`<img loading="lazy" alt="" src="${esc(cut(r.image,720))}">`:""}<div class="body">${cleanBody(r.body)}</div></article>`;
+}
+
+// ---------- render
+document.getElementById("tabs").innerHTML=TABS.map(t=>`<button class="tab" role="tab" id="tab-${t.id}" data-t="${t.id}">${t.label}</button>`).join("");
+function render(){
+  TABS.forEach(t=>document.getElementById("tab-"+t.id).setAttribute("aria-selected",t.id===st.tab));
+  if(!st.feed)return;
+  view.innerHTML=st.tab==="box"?boxView():st.tab==="plays"?playsView():st.tab==="videos"?videosView():recapView();
+  paintSel();
+}
+document.getElementById("tabs").addEventListener("click",e=>{
+  const b=e.target.closest(".tab");if(!b)return;st.tab=b.dataset.t;
+  try{history.replaceState(null,"","#"+st.tab)}catch(err){}
+  render();
+});
+view.addEventListener("click",e=>{
+  const c=e.target.closest(".chip");if(c){st.scoring=c.dataset.f==="scoring";render();return}
+  if(e.target.closest("#retryC")){st.contentErr=null;render();return}
+  const f=e.target.closest(".frame");
+  if(f){
+    view.querySelectorAll("video").forEach(v=>v.pause());
+    const v=document.createElement("video");v.controls=true;v.preload="auto";v.src=f.dataset.src;
+    f.replaceWith(v);v.play().catch(()=>{});
+  }
+});
+
+async function load(){
+  try{
+    if(!st.pk)st.pk=await findPk();
+    st.feed=await getJSON(`${API}/api/v1.1/game/${st.pk}/feed/live`);
+    renderHead();render();
+  }catch(e){
+    view.innerHTML=`<div class="empty">Couldn't load this game (${esc(e.message)}).<br><button id="retry">Try again</button></div>`;
+    document.getElementById("retry").addEventListener("click",()=>{view.innerHTML=`<div class="empty">Loading the game…</div>`;load()});
+  }
+}
+
+// ---------- row highlighting (same as the stats pages; keyed by player)
+function paintSel(){view.querySelectorAll(".hl tbody tr[data-id]").forEach(tr=>tr.classList.toggle("sel",st.sel.has(tr.dataset.id)))}
+const order=()=>[...view.querySelectorAll(".hl tbody tr[data-id]")].map(t=>t.dataset.id);
+const span=(a,b)=>{const o=order(),i=o.indexOf(a),j=o.indexOf(b);return i<0||j<0?[b]:o.slice(Math.min(i,j),Math.max(i,j)+1)};
+let drag=null;
+view.addEventListener("pointerdown",e=>{
+  const tr=e.target.closest(".hl tbody tr[data-id]");if(!tr||e.button!==0)return;
+  const id=tr.dataset.id,add=e.ctrlKey||e.metaKey;
+  if(e.pointerType!=="mouse"){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paintSel();return}
+  e.preventDefault();
+  if(e.shiftKey&&st.anchor){const b=add?new Set(st.sel):new Set();span(st.anchor,id).forEach(x=>b.add(x));st.sel=b;paintSel();return}
+  if(add){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paintSel();return}
+  drag={start:id,moved:false,off:st.sel.size===1&&st.sel.has(id)};st.sel=new Set([id]);st.anchor=id;paintSel();
+});
+view.addEventListener("pointerover",e=>{if(!drag)return;const tr=e.target.closest(".hl tbody tr[data-id]");if(!tr)return;if(tr.dataset.id!==drag.start)drag.moved=true;st.sel=new Set(span(drag.start,tr.dataset.id));paintSel()});
+window.addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.off){st.sel.clear();st.anchor=null;paintSel()}drag=null});
+
+// ---------- back + menu
+document.getElementById("backBtn").addEventListener("click",()=>{if(history.length>1)history.back();else location.href="schedule.html"});
+const btn=document.getElementById("menuBtn");
+function closeMenu(){document.body.classList.remove("open");btn.setAttribute("aria-expanded","false");btn.focus()}
+btn.addEventListener("click",()=>{document.body.classList.add("open");btn.setAttribute("aria-expanded","true");document.querySelector(".drawer a").focus()});
+document.getElementById("scrim").addEventListener("click",closeMenu);
+document.querySelectorAll(".drawer a[href='#']").forEach(a=>a.addEventListener("click",e=>e.preventDefault()));
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(document.body.classList.contains("open"))closeMenu();else{st.sel.clear();st.anchor=null;paintSel()}});
+
+render();load();
+}
+</script>
+</body>
+</html>
