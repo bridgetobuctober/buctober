@@ -28,6 +28,16 @@ h1 b{color:var(--gold)}
 .asof{margin-left:auto;color:var(--dim);font-size:14px;text-align:right;white-space:nowrap}
 .logo{height:56px;width:auto;flex:none;margin:-4px 0 -4px 8px}
 main{max-width:1400px;margin:0 auto;padding:18px max(2vw,16px) 40px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;margin-bottom:18px}
+.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--dim)}
+.f select{font:15px "Barlow",sans-serif;background:var(--bar);color:var(--ink);border:1px solid var(--line);border-radius:7px;height:40px;padding:0 8px;cursor:pointer;min-width:8em}
+.f select:hover{border-color:#6a6a6a}
+.f select:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.f.on{color:var(--gold)}
+.f.on select{border-color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+.reset{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font:600 15px "Barlow Semi Condensed",sans-serif}
+.reset:hover{border-color:var(--gold)}
+.reset[hidden]{display:none}
 h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:8px 0 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 h2 small{font:400 14px "Barlow",sans-serif;color:var(--dim)}
 h2 small b{color:var(--ink);font-weight:600}
@@ -100,10 +110,11 @@ tbody tr.sel td{background:var(--gold)!important;color:#000!important;border-bot
 </nav>
 
 <main>
+  <div class="ctrl" id="ctrl"></div>
   <h2>MLB Pipeline Top 30 <small id="sum"></small></h2>
   <div class="scroll"><table id="tbl"></table></div>
   <p class="note">
-    Click a column to sort; click again to flip it. Click a row to highlight it; drag, Ctrl-click and Shift-click work like the other pages, and Esc clears.<br>
+    Use the dropdowns to narrow the list (Position matches any listed position, so C/1B shows under both C and 1B; your picks are remembered). Click a column to sort; click again to flip it. Click a row to highlight it; drag, Ctrl-click and Shift-click work like the other pages, and Esc clears.<br>
     Top 100 = MLB Pipeline's overall Top 100. Pos rank = MLB Pipeline's top 10 at each position (C, 1B, 2B, 3B, SS, OF, RHP, LHP); players outside a top 10 have no position rank.
     Level = where the player last played (point at it for the team); FCL and DSL are the Florida and Dominican complex leagues. Age is as of today.<br>
     <span id="src"></span>
@@ -164,20 +175,50 @@ function draw(){
     el.innerHTML=`<tbody><tr><td class="empty" colspan="${COLS.length}">No prospect list saved yet. Open the app with <code>Pirates Stats.cmd</code> (it downloads the list in the background), or run <code>update-prospects.ps1</code>, then reload this page.</td></tr></tbody>`;
     return;
   }
-  const list=sorted();st.order=list.map(p=>p.name);
+  const list=sorted().filter(keep);st.order=list.map(p=>p.name);
   const head=COLS.map(([k,l,,cl])=>`<th scope="col" data-k="${k}" class="${cl} ${st.sort.k===k?"on"+(st.sort.asc?" asc":""):""}">${l}</th>`).join("");
   const body=list.map(p=>`<tr data-id="${esc(p.name)}">`+COLS.map(([k,,,,f])=>`<td class="${CLS[k]||""}">${f(p)}</td>`).join("")+"</tr>").join("");
-  el.innerHTML=`<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
+  el.innerHTML=`<thead><tr>${head}</tr></thead><tbody>${body||`<tr><td class="empty" colspan="${COLS.length}">No prospects match these filters.</td></tr>`}</tbody>`;
+  summary(list.length);
   paint();
 }
+
+// filters: one dropdown each, options built from the players on the list
+const POS=["C","1B","2B","3B","SS","OF","RHP","LHP"];
+const parts=p=>String(p.pos||"").split("/");
+const isP=p=>parts(p).some(x=>x==="RHP"||x==="LHP"||x==="P");
+const uniq=(a,cmp)=>[...new Set(a.filter(x=>x!=null&&x!==""))].sort(cmp);
+const FILTERS=[
+  {id:"pos",l:"Position",o:[["hit","Hitters"],["pit","Pitchers"],...POS.filter(x=>P.some(p=>parts(p).includes(x))).map(x=>[x,x])],
+   t:(p,v)=>v==="hit"?!isP(p):v==="pit"?isP(p):parts(p).includes(v)},
+  {id:"lv",l:"Level",o:uniq(P.map(p=>p.level),(a,b)=>LEVELS.indexOf(a)-LEVELS.indexOf(b)).map(x=>[x,x]),t:(p,v)=>p.level===v},
+  {id:"eta",l:"ETA",o:uniq(P.map(p=>p.eta)).map(x=>[x,x]),t:(p,v)=>String(p.eta)===v},
+  {id:"age",l:"Age",o:uniq(P.map(p=>p.age),(a,b)=>a-b).map(x=>[String(x),String(x)]),t:(p,v)=>String(p.age)===v}];
+st.f={};
+try{const saved=JSON.parse(localStorage.getItem("pghProspF")||"{}");FILTERS.forEach(f=>{if(f.o.some(([v])=>v===saved[f.id]))st.f[f.id]=saved[f.id]})}catch(e){}
+const keep=p=>FILTERS.every(f=>!st.f[f.id]||f.t(p,st.f[f.id]));
+const ctrl=document.getElementById("ctrl");
+function drawCtrl(){
+  if(!P.length){ctrl.hidden=true;return}
+  ctrl.innerHTML=FILTERS.map(f=>`<label class="f${st.f[f.id]?" on":""}"><span>${f.l}</span><select data-f="${f.id}"><option value="">All</option>`+
+    f.o.map(([v,l])=>`<option value="${esc(v)}"${st.f[f.id]===v?" selected":""}>${esc(l)}</option>`).join("")+`</select></label>`).join("")+
+    `<button type="button" class="reset" id="reset"${Object.keys(st.f).length?"":" hidden"}>Reset filters</button>`;
+}
+function saveF(){try{localStorage.setItem("pghProspF",JSON.stringify(st.f))}catch(e){}}
+ctrl.addEventListener("change",e=>{const s=e.target.closest("select[data-f]");if(!s)return;
+  if(s.value)st.f[s.dataset.f]=s.value;else delete st.f[s.dataset.f];saveF();drawCtrl();draw()});
+ctrl.addEventListener("click",e=>{if(e.target.id!=="reset")return;st.f={};saveF();drawCtrl();draw()});
+function summary(n){
+  const list=P.filter(keep),n100=list.filter(p=>p.top100).length,nPos=list.filter(p=>p.posRank).length;
+  document.getElementById("sum").innerHTML=(n<P.length?`Showing <b>${n}</b> of ${P.length} · `:"")+`<b>${n100}</b> in the Top 100 · <b>${nPos}</b> in a position top 10`;
+}
+drawCtrl();
 
 // header notes
 if(D){
   const up=new Date(D.updated);
   const when=up.toLocaleDateString("en-US",{month:"short",day:"numeric"})+", "+up.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
   document.getElementById("asof").textContent=`MLB Pipeline ${D.season} list · updated ${when}`;
-  const n100=P.filter(p=>p.top100).length,nPos=P.filter(p=>p.posRank).length;
-  document.getElementById("sum").innerHTML=`<b>${n100}</b> in the Top 100 · <b>${nPos}</b> in a position top 10`;
   document.getElementById("src").innerHTML=`Data from MLB Pipeline's ${D.season} rankings, downloaded ${esc(when)}. The launcher refreshes it once a day; run <code>update-prospects.ps1</code> to refresh now.`;
 }
 
