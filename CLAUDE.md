@@ -135,7 +135,10 @@ Each page is a single self-contained HTML file with inline CSS and JS. The data 
 - **View buttons:** All | Standard (default) | Expanded. The choice is remembered in `localStorage`.
 - **Standard columns:** Team, W, L, PCT, GB (WCGB in the wild card table), L10, STRK, RS, RA, DIFF, HOME, AWAY, ≥ .500.
 - **Expanded columns:** X-W/L, 1-RUN, EXTRA, DAY, NIGHT, GRASS, TURF, vs LHP, vs RHP, EAST, CENT, WEST, INTER. The Expanded view keeps Team, W and L.
-- The Pirates row has a gold left edge. Clinch letters: z, y, w, e.
+- The Pirates row has a gold left edge. Clinch letters: z, y, x, w (from `clinchIndicator`), e (wild card and division elimination numbers both `E`).
+- **Live, with a date picker** (Dec 4, 2026): a native date input (calendar icon) with ‹ › day buttons, defaulting to today; the picked date goes in the URL hash (`#2026-07-15`). Standings are "after all games on that date" (`&date=` on the standings endpoint includes that day's games, checked). One `regularSeason` call gives everything, wild card rank/WCGB included.
+  - The API returns **nothing** for dates outside the regular season, so the page reads `/api/v1/seasons/YYYY?sportId=1`: after `regularSeasonEndDate` it shows that season's final standings; before `regularSeasonStartDate` it shows the previous season's final.
+  - Earliest date 2012-03-01; the cut line is after 3 from 2022, after 2 before. The last good response is cached in `pghStandLast` for offline use.
 
 ### Top 30 Prospects (`prospects.html`)
 - One sortable table: Rank, Player, Position, Top 100, Pos rank, Level, ETA, Age, Ht / Wt, Bats, Throws. No Team column (all Pirates) and **no player photos** (owner's choice, Dec 3, 2026).

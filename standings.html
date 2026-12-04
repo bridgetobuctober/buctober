@@ -33,7 +33,22 @@ h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:8px 0 10px;display:fle
 h2 small{font:400 15px "Barlow",sans-serif;color:var(--dim)}
 h2 small b{color:var(--ink);font-weight:600}
 section+section{margin-top:34px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.datebox{display:flex;align-items:center;gap:6px}
+.datebox label{font:600 13px "Barlow",sans-serif;color:var(--dim);margin-right:4px}
+.mbtn{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:20px;line-height:1}
+.mbtn:hover{border-color:var(--gold)}
+.mbtn:disabled{opacity:.35;cursor:default}
+.mbtn:focus-visible,input[type=date]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input[type=date]{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bar);color:var(--ink);font:600 16px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark;cursor:pointer}
+input[type=date]:hover{border-color:var(--gold)}
+input[type=date]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.8}
+input[type=date]::-webkit-calendar-picker-indicator:hover{opacity:1}
+.dnote{color:var(--dim);font-size:14px}
+.dnote b{color:var(--gold);font-weight:600}
+main.busy table{opacity:.45;transition:opacity .15s}
+.msg{padding:14px;color:var(--dim)}
 .tab{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font:600 16px "Barlow Semi Condensed",sans-serif}
 .tab:hover{border-color:var(--gold)}
 .tab:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -88,7 +103,7 @@ tbody tr.sel td .rk,tbody tr.sel td .cl{color:#000}
   <div class="topin">
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><span></span></button>
     <h1><b>NL</b> Standings</h1>
-    <div class="asof">2026 final · regular season ended Sep 27</div>
+    <div class="asof" id="asof">Loading…</div>
     <img class="logo" src="Images/small%20logo.png" alt="Bridge to Buctober logo">
   </div>
 </header>
@@ -110,7 +125,16 @@ tbody tr.sel td .rk,tbody tr.sel td .cl{color:#000}
 </nav>
 
 <main>
-  <div class="chips" id="vw" role="group" aria-label="Columns"><button class="tab" data-v="all">All</button><button class="tab" data-v="standard">Standard</button><button class="tab" data-v="expanded">Expanded</button></div>
+  <div class="ctrl">
+    <div class="datebox">
+      <label for="day">Date</label>
+      <button class="mbtn" id="dPrev" aria-label="Previous day">‹</button>
+      <input type="date" id="day" aria-label="Standings after all games on this date">
+      <button class="mbtn" id="dNext" aria-label="Next day">›</button>
+    </div>
+    <div class="chips" id="vw" role="group" aria-label="Columns"><button class="tab" data-v="all">All</button><button class="tab" data-v="standard">Standard</button><button class="tab" data-v="expanded">Expanded</button></div>
+    <span class="dnote" id="dnote"></span>
+  </div>
   <section>
     <h2>NL Central <small id="cenSum"></small></h2>
     <div class="scroll"><table id="central"></table></div>
@@ -118,26 +142,21 @@ tbody tr.sel td .rk,tbody tr.sel td .cl{color:#000}
   <section>
     <h2>NL Wild Card <small id="wcSum"></small></h2>
     <div class="scroll"><table id="wc"></table></div>
-    <div class="legend"><span><i></i>Wild card cut line: top three make the postseason</span><span><b>z</b>Clinched division and first-round bye</span><span><b>y</b>Clinched division</span><span><b>w</b>Clinched wild card</span><span><b>e</b>Eliminated</span></div>
+    <div class="legend"><span><i></i>Wild card cut line: top <span id="cutN">three</span> make the postseason</span><span><b>z</b>Clinched division and first-round bye</span><span><b>y</b>Clinched division</span><span><b>x</b>Clinched playoff spot</span><span><b>w</b>Clinched wild card</span><span><b>e</b>Eliminated</span></div>
   </section>
   <p class="note">
     Click a row to highlight it. Drag, Ctrl-click and Shift-click work like the other pages; Esc clears. The Pirates row has a gold edge.<br>
-    Expanded columns: X-W/L = expected record from runs scored and allowed. 1-Run and Extra = games decided by one run or in extra innings. vs LHP / vs RHP = record by the opposing starter's throwing hand. East, Central, West = record against each NL division; Inter = interleague. ≥ .500 = record against teams that finished .500 or better.<br>
-    Data from the MLB Stats API (statsapi.mlb.com), pulled Dec 1, 2026.
+    Expanded columns: X-W/L = expected record from runs scored and allowed. 1-Run and Extra = games decided by one run or in extra innings. vs LHP / vs RHP = record by the opposing starter's throwing hand. East, Central, West = record against each NL division; Inter = interleague. ≥ .500 = record against teams at .500 or better.<br>
+    Pick a date to see the standings after all of that day's games. Off-season dates show the final standings of the season before. Data from the MLB Stats API (statsapi.mlb.com).
   </p>
 </main>
 
 <script>
 {
-const A=[["National League East", "1", "Atlanta Braves", "94", "68", ".580", "-", "-", "", "y", "L1", "742", "626", "116", "5-5", "52-29", "42-39", "43-29"], ["National League East", "2", "Philadelphia Phillies", "88", "74", ".543", "6.0", "-", "3", "w", "W1", "713", "698", "15", "4-6", "43-38", "45-36", "31-38"], ["National League East", "3", "Miami Marlins", "80", "82", ".494", "14.0", "8.0", "6", "", "W1", "715", "712", "3", "5-5", "47-34", "33-48", "33-50"], ["National League East", "4", "Washington Nationals", "77", "85", ".475", "17.0", "11.0", "8", "", "W1", "821", "815", "6", "6-4", "39-42", "38-43", "33-48"], ["National League East", "5", "New York Mets", "74", "88", ".457", "20.0", "14.0", "10", "", "L1", "699", "731", "-32", "5-5", "36-45", "38-43", "36-48"], ["National League Central", "1", "Milwaukee Brewers", "103", "59", ".636", "-", "-", "", "z", "W5", "832", "618", "214", "8-2", "55-26", "48-33", "45-30"], ["National League Central", "2", "Chicago Cubs", "89", "73", ".549", "14.0", "+1.0", "2", "w", "W1", "850", "703", "147", "5-5", "46-35", "43-38", "41-37"], ["National League Central", "3", "Pittsburgh Pirates", "82", "80", ".506", "21.0", "6.0", "5", "", "W1", "767", "739", "28", "7-3", "44-37", "38-43", "35-40"], ["National League Central", "4", "St. Louis Cardinals", "77", "85", ".475", "26.0", "11.0", "7", "", "L4", "720", "749", "-29", "2-8", "38-43", "39-42", "44-45"], ["National League Central", "5", "Cincinnati Reds", "75", "87", ".463", "28.0", "13.0", "9", "", "L1", "666", "826", "-160", "4-6", "38-43", "37-44", "38-53"], ["National League West", "1", "Los Angeles Dodgers", "100", "62", ".617", "-", "-", "", "y", "W3", "801", "600", "201", "8-2", "51-30", "49-32", "38-37"], ["National League West", "2", "San Diego Padres", "91", "71", ".562", "9.0", "+3.0", "1", "w", "W2", "722", "681", "41", "8-2", "51-30", "40-41", "33-42"], ["National League West", "3", "Arizona Diamondbacks", "86", "76", ".531", "14.0", "2.0", "4", "", "L2", "739", "730", "9", "6-4", "45-36", "41-40", "35-40"], ["National League West", "4", "San Francisco Giants", "65", "97", ".401", "35.0", "23.0", "11", "", "L5", "669", "760", "-91", "2-8", "37-44", "28-53", "32-56"], ["National League West", "5", "Colorado Rockies", "58", "104", ".358", "42.0", "30.0", "12", "", "L1", "752", "944", "-192", "2-8", "32-49", "26-55", "25-65"]]; // [div,divRank,team,W,L,pct,GB,WCGB,WCrank,clinch,strk,RS,RA,DIFF,L10,home,away,winners]
-const B=[["Atlanta Braves", "93-69", "27-21", "8-6", "29-21", "65-47", "88-63", "6-5", "33-25", "61-43", "33-19", "16-14", "18-14", "27-21"], ["Philadelphia Phillies", "83-79", "25-16", "7-6", "27-25", "61-49", "81-68", "7-6", "29-27", "59-47", "28-24", "15-17", "19-11", "26-22"], ["Miami Marlins", "81-81", "20-20", "4-7", "37-29", "43-53", "29-43", "51-39", "18-28", "62-54", "24-28", "16-15", "18-13", "22-26"], ["Washington Nationals", "82-80", "18-22", "9-5", "33-36", "44-49", "72-75", "5-10", "28-22", "49-63", "18-34", "18-13", "13-18", "28-20"], ["New York Mets", "78-84", "17-23", "10-8", "33-34", "41-54", "65-79", "9-9", "21-28", "53-60", "27-25", "10-21", "14-17", "23-25"], ["Milwaukee Brewers", "103-59", "27-20", "11-5", "35-24", "68-35", "99-57", "4-2", "36-14", "67-45", "18-12", "35-17", "18-14", "32-16"], ["Chicago Cubs", "95-67", "23-21", "11-9", "36-34", "53-39", "82-67", "7-6", "27-19", "62-54", "22-10", "26-26", "19-11", "22-26"], ["Pittsburgh Pirates", "84-78", "28-21", "6-10", "43-27", "39-53", "77-73", "5-7", "18-33", "64-47", "11-21", "26-26", "13-17", "32-16"], ["St. Louis Cardinals", "78-84", "24-30", "9-10", "28-35", "49-50", "74-79", "3-6", "26-22", "51-63", "15-15", "24-28", "15-17", "23-25"], ["Cincinnati Reds", "65-97", "26-17", "9-5", "32-30", "43-57", "66-80", "9-7", "18-26", "57-61", "14-17", "19-33", "13-18", "29-19"], ["Los Angeles Dodgers", "102-60", "31-23", "6-1", "22-19", "78-43", "94-55", "6-7", "32-23", "68-39", "18-12", "18-14", "33-19", "31-17"], ["San Diego Padres", "85-77", "26-22", "7-4", "39-22", "52-49", "84-63", "7-8", "20-21", "71-50", "16-15", "14-17", "32-20", "29-19"], ["Arizona Diamondbacks", "82-80", "28-21", "9-8", "33-25", "53-51", "40-32", "46-44", "28-13", "58-63", "14-17", "16-15", "32-20", "24-24"], ["San Francisco Giants", "72-90", "16-29", "7-7", "23-40", "42-57", "63-84", "2-13", "19-33", "46-64", "14-17", "18-13", "17-35", "16-32"], ["Colorado Rockies", "64-98", "17-25", "3-7", "18-38", "40-66", "53-96", "5-8", "17-35", "41-69", "11-21", "11-19", "16-36", "20-28"]]; // [team,xWL,oneRun,extra,day,night,grass,turf,left,right,east,central,west,AL]
 const PIT="Pittsburgh Pirates";
 const two=new Set(["Red Sox","White Sox","Blue Jays"]);
 const nick=n=>{const p=n.split(" ");const t=p.slice(-2).join(" ");return two.has(t)?t:p[p.length-1]};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const EX={};B.forEach(r=>EX[r[0]]=r);
-const T=A.map(r=>{const x=EX[r[2]];return{div:r[0],dr:+r[1],team:r[2],W:+r[3],L:+r[4],pct:r[5],gb:r[6],wcgb:r[7],wcr:r[8]?+r[8]:null,cl:r[9],strk:r[10],RS:+r[11],RA:+r[12],diff:+r[13],l10:r[14],home:r[15],away:r[16],win:r[17],
-  xwl:x[1],one:x[2],extra:x[3],day:x[4],night:x[5],grass:x[6],turf:x[7],lhp:x[8],rhp:x[9],east:x[10],cent:x[11],west:x[12],inter:x[13]}});
 
 // standard columns, then expanded
 const STDC=[["W","W"],["L","L"],["pct","PCT"],["gbx","GB"],["l10","L10"],["strk","STRK"],["RS","RS"],["RA","RA"],["diff","DIFF"],["home","HOME"],["away","AWAY"],["win","≥ .500"]];
@@ -153,7 +172,7 @@ function table(id,list,gbKey,cutAfter){
   const head=`<thead>${grp}
     <tr class="cols"><th scope="col">Team</th>${S.map(([k,l])=>`<th scope="col">${k==="gbx"?(gbKey==="wcgb"?"WCGB":"GB"):l}</th>`).join("")}${X.map(([k,l],i)=>`<th scope="col"${i===0?' class="exs"':""}>${l}</th>`).join("")}</tr></thead>`;
   const body=list.map((t,i)=>{
-    const cl=t.cl||(gbKey==="wcgb"&&t.wcr>3?"e":"");
+    const cl=t.cl;
     const rank=gbKey==="wcgb"?t.wcr:t.dr;
     return `<tr data-id="${esc(t.team)}" class="${t.team===PIT?"us ":""}${cutAfter&&i===cutAfter-1?"cut":""}"><td><span class="rk">${rank}</span><span class="full">${esc(t.team)}</span><span class="short">${esc(nick(t.team))}</span>${cl?`<span class="cl">${esc(cl)}</span>`:""}</td>`+
       S.map(([k])=>k==="gbx"?`<td>${esc(t[gbKey])}</td>`:cell(t,k)).join("")+
@@ -161,16 +180,99 @@ function table(id,list,gbKey,cutAfter){
   }).join("");
   document.getElementById(id).innerHTML=head+`<tbody>${body}</tbody>`;
 }
-const central=T.filter(t=>t.div==="National League Central").sort((a,b)=>a.dr-b.dr);
-const wc=T.filter(t=>t.wcr!=null).sort((a,b)=>a.wcr-b.wcr);
+let central=[],wc=[],CUT=3;
 const st={v:"standard",sel:new Set(),anchor:null};
 try{const v=localStorage.getItem("pghStandView");if(["all","standard","expanded"].includes(v))st.v=v}catch(e){}
-function drawAll(){document.querySelectorAll("#vw .tab").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===st.v));table("central",central,"gb",0);table("wc",wc,"wcgb",3);paint()}
+function drawAll(){document.querySelectorAll("#vw .tab").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===st.v));if(!central.length)return;table("central",central,"gb",0);table("wc",wc,"wcgb",CUT);paint()}
 document.getElementById("vw").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;st.v=b.dataset.v;try{localStorage.setItem("pghStandView",st.v)}catch(e){}drawAll()});
-const us=T.find(t=>t.team===PIT);
-document.getElementById("cenSum").innerHTML=`Pirates <b>${us.W}–${us.L}</b>, ${ordinal(us.dr)} · ${esc(us.gb)} GB`;
-document.getElementById("wcSum").innerHTML=`Pirates ${ordinal(us.wcr)} · <b>${esc(us.wcgb)}</b> games out of the third spot`;
 function ordinal(n){const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
+const CUTW=["","one","two","three","four"];
+function summaries(){
+  const us=[...central,...wc].find(t=>t.team===PIT),cen=document.getElementById("cenSum"),wcs=document.getElementById("wcSum");
+  if(!us){cen.innerHTML=wcs.innerHTML="";return}
+  cen.innerHTML=`Pirates <b>${us.W}–${us.L}</b>, ${ordinal(us.dr)}`+(us.gb==="-"?(us.dr===1?" · lead the division":""):` · ${esc(us.gb)} GB`);
+  const nth=ordinal(CUT);
+  wcs.innerHTML=us.wcr==null?"Pirates lead the NL Central":
+    us.wcgb.startsWith("+")?`Pirates ${ordinal(us.wcr)} · <b>${esc(us.wcgb.slice(1))}</b> games clear of the cut line`:
+    us.wcgb==="-"?`Pirates ${ordinal(us.wcr)} · holding the ${nth} spot`:
+    `Pirates ${ordinal(us.wcr)} · <b>${esc(us.wcgb)}</b> games out of the ${nth} spot`;
+}
+
+// ---- live data: standings after all games on the picked date ----
+const API="https://statsapi.mlb.com/api/v1/";
+const MINDATE="2012-03-01"; // first season with the two-wild-card format the cut line assumes
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayISO=()=>iso(new Date());
+const nice=s=>new Date(s+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+const short=s=>new Date(s+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const addDays=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return iso(d)};
+const getJSON=u=>fetch(API+u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const seasons={};
+function seasonInfo(y){
+  if(!seasons[y])seasons[y]=getJSON(`seasons/${y}?sportId=1`).then(j=>{const s=j.seasons&&j.seasons[0];if(!s||!s.regularSeasonStartDate)throw new Error("no season");return s}).catch(e=>{delete seasons[y];throw e});
+  return seasons[y];
+}
+// which regular-season day a picked date maps to: in-season = that day; after the season = its last day; before opening day = last year's last day
+async function resolveDay(pick){
+  const y=+pick.slice(0,4);
+  let s=null;try{s=await seasonInfo(y)}catch(e){}
+  if(s&&pick>=s.regularSeasonStartDate){
+    return pick>s.regularSeasonEndDate?{season:y,day:s.regularSeasonEndDate,final:true}:{season:y,day:pick,final:false};
+  }
+  const p=await seasonInfo(y-1);
+  return {season:y-1,day:p.regularSeasonEndDate,final:true,before:s?s.regularSeasonStartDate:null};
+}
+const rec=r=>r?`${r.wins}-${r.losses}`:"0-0";
+function build(j){
+  const out=[];
+  (j.records||[]).forEach(r=>r.teamRecords.forEach(t=>{
+    const R=t.records||{},sp={};(R.splitRecords||[]).forEach(x=>sp[x.type]=x);
+    const dv={};(R.divisionRecords||[]).forEach(x=>dv[x.division.id]=x);
+    const lg={};(R.leagueRecords||[]).forEach(x=>lg[x.league.id]=x);
+    const xw=(R.expectedRecords||[]).find(x=>x.type==="xWinLoss");
+    const wcr=t.wildCardRank?+t.wildCardRank:null;
+    out.push({div:r.division.id,dr:+t.divisionRank,team:t.team.name,W:t.wins,L:t.losses,pct:t.winningPercentage,gb:t.gamesBack,wcgb:t.wildCardGamesBack,wcr,
+      cl:t.clinchIndicator||(t.wildCardEliminationNumber==="E"&&t.eliminationNumber==="E"?"e":""),
+      strk:t.streak?t.streak.streakCode:"-",RS:t.runsScored,RA:t.runsAllowed,diff:t.runDifferential,l10:rec(sp.lastTen),home:rec(sp.home),away:rec(sp.away),win:rec(sp.winners),
+      xwl:rec(xw),one:rec(sp.oneRun),extra:rec(sp.extraInning),day:rec(sp.day),night:rec(sp.night),grass:rec(sp.grass),turf:rec(sp.turf),lhp:rec(sp.left),rhp:rec(sp.right),
+      east:rec(dv[204]),cent:rec(dv[205]),west:rec(dv[203]),inter:rec(lg[103])});
+  }));
+  return out;
+}
+const dayIn=document.getElementById("day"),dnote=document.getElementById("dnote"),asof=document.getElementById("asof");
+let loadSeq=0,timer=null;
+function setPick(v){dayIn.value=v;dayIn.max=todayISO();document.getElementById("dPrev").disabled=v<=MINDATE;document.getElementById("dNext").disabled=v>=todayISO();
+  history.replaceState(null,"",v===todayISO()?location.pathname:"#"+v)}
+async function load(pick){
+  const my=++loadSeq;document.querySelector("main").classList.add("busy");
+  try{
+    const R=await resolveDay(pick);
+    const key=`standings?leagueId=104&season=${R.season}&standingsTypes=regularSeason&date=${R.day}&hydrate=team`;
+    let j,stale=false;
+    try{j=await getJSON(key);if(!(j.records||[]).length)throw new Error("empty");try{localStorage.setItem("pghStandLast",JSON.stringify({key,j,R}))}catch(e){}}
+    catch(e){const c=JSON.parse(localStorage.getItem("pghStandLast")||"null");if(c&&c.key===key){j=c.j;stale=true}else throw e}
+    if(my!==loadSeq)return;
+    const T=build(j);
+    central=T.filter(t=>t.div===205).sort((a,b)=>a.dr-b.dr);
+    wc=T.filter(t=>t.wcr!=null).sort((a,b)=>a.wcr-b.wcr);
+    CUT=R.season>=2022?3:2;document.getElementById("cutN").textContent=CUTW[CUT];
+    drawAll();summaries();
+    asof.textContent=R.final?`${R.season} final · regular season ended ${short(R.day)}`:`After all games on ${nice(R.day)}`;
+    dnote.innerHTML=(R.final?(R.before?`The ${R.season+1} season starts ${short(R.before)} · showing <b>${R.season} final</b> standings`:`No regular-season games after ${short(R.day)} · showing <b>final</b> standings`):`After all games on <b>${nice(R.day)}</b>`)+(stale?" · offline, saved copy":"");
+  }catch(e){
+    if(my!==loadSeq)return;
+    central=wc=[];summaries();asof.textContent="";
+    ["central","wc"].forEach(id=>document.getElementById(id).innerHTML=`<tbody><tr><td class="msg">Couldn't load standings for ${esc(nice(pick))}. Check the connection and try again.</td></tr></tbody>`);
+    dnote.textContent="";
+  }finally{if(my===loadSeq)document.querySelector("main").classList.remove("busy")}
+}
+function go(v){if(!/^\d{4}-\d\d-\d\d$/.test(v))return;if(v>todayISO())v=todayISO();if(v<MINDATE)v=MINDATE;setPick(v);clearTimeout(timer);timer=setTimeout(()=>load(v),200)}
+dayIn.min=MINDATE;
+dayIn.addEventListener("change",()=>go(dayIn.value));
+document.getElementById("dPrev").addEventListener("click",()=>go(addDays(dayIn.value,-1)));
+document.getElementById("dNext").addEventListener("click",()=>go(addDays(dayIn.value,1)));
+{const h=location.hash.slice(1);const v=/^\d{4}-\d\d-\d\d$/.test(h)?h:todayISO();setPick(v<MINDATE?MINDATE:v>todayISO()?todayISO():v);load(dayIn.value)}
 
 // highlighting
 const ITEM="tbody tr[data-id]";
