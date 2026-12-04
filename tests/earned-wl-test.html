@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Earned W-L tests</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;padding:24px;background:#333;color:#ddd;font:15px/1.5 system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:17px;margin:22px 0 6px;color:#997E3B}
+#sum{font-weight:600;margin:8px 0 0}
+ul{list-style:none;padding:0;margin:0}
+li{padding:2px 0}
+.ok::before{content:"PASS ";color:#6c6}
+.bad::before{content:"FAIL ";color:#e66;font-weight:700}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{padding:3px 10px;border-bottom:1px solid #454545;text-align:right}
+td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body>
+<h1>Earned W-L tests</h1>
+<div>Runs the same <code>earned-wl.js</code> the pitching pages use. The Skenes case downloads his 2025 starts from the MLB Stats API.</div>
+<div id="sum">Running…</div>
+
+<h2>Rules (made-up games)</h2>
+<ul id="unit"></ul>
+
+<h2>Paul Skenes, 2025 (personId 694973)</h2>
+<ul id="skenes"></ul>
+<table id="log"></table>
+
+<script src="../earned-wl.js"></script>
+<script>
+(async()=>{
+let pass=0,fail=0;
+function check(list,name,ok,detail){
+  ok?pass++:fail++;
+  document.getElementById(list).insertAdjacentHTML("beforeend",`<li class="${ok?"ok":"bad"}">${name}${detail?` <small>(${detail})</small>`:""}</li>`);
+}
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+// ---------- unit tests of decide() on made-up play lists ----------
+// each step: [pitcherId, home score, away score] after that play. Our pitcher is 1, home team.
+const P=steps=>steps.map(([id,h,a])=>({matchup:{pitcher:{id}},result:{homeScore:h,awayScore:a}}));
+const D=EarnedWL.decide,U="unit";
+check(U,"Left up 2 after 6 IP, 2 ER, lead held: EW",D(P([[1,0,0],[1,2,0],[2,2,0],[2,3,1]]),1,true,18,2)===1);
+check(U,"Pitched a complete game with the lead: EW",D(P([[2,0,0],[1,1,0]]),1,true,27,0)===1);
+check(U,"Left up 3, bullpen blew it, team won anyway: ND",D(P([[1,3,0],[2,3,4],[2,5,4]]),1,true,18,1)===0);
+check(U,"Bullpen only ties it, team wins later: ND",D(P([[1,1,0],[2,1,1],[2,2,1]]),1,true,18,1)===0);
+check(U,"Only 4.2 IP with the lead: ND",D(P([[1,3,0],[2,3,0]]),1,true,14,0)===0);
+check(U,"5.0 IP exactly with the lead: EW",D(P([[1,3,0],[2,3,0]]),1,true,15,0)===1);
+check(U,"4 ER but left ahead: ND",D(P([[1,6,4],[2,6,4]]),1,true,18,4)===0);
+check(U,"Left tied: ND",D(P([[1,2,2],[2,2,5]]),1,true,18,5)===0);
+check(U,"3.0 IP, 5 ER, left down 3, never caught up: EL",D(P([[1,0,5],[2,2,5],[2,2,6]]),1,true,9,5)===-1);
+check(U,"3 ER, left down 2: ND (not enough ER)",D(P([[1,0,3],[2,0,3]]),1,true,11,3)===0);
+check(U,"4 ER, left behind, team tied it later: ND",D(P([[1,0,4],[2,4,4],[2,4,6]]),1,true,18,4)===0);
+check(U,"Away pitcher: score diff is from his side",D(P([[1,0,2],[2,1,2]]),1,false,18,1)===1);
+check(U,"Pitcher not in any play: ND",D(P([[2,0,2]]),1,true,18,1)===0);
+
+// ---------- Paul Skenes, 2025 ----------
+const S="skenes",PID=694973,get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status+" "+u);return r.json()});
+try{
+  const gl=(await get(`https://statsapi.mlb.com/api/v1/people/${PID}/stats?stats=gameLog&group=pitching&season=2025`)).stats[0].splits;
+  const starts=gl.filter(s=>s.stat.gamesStarted===1);
+  check(S,"32 starts in the game log",starts.length===32,starts.length);
+  const res=[];
+  for(const s of starts){
+    const feed=await get(`https://statsapi.mlb.com/api/v1.1/game/${s.game.gamePk}/feed/live?fields=${EarnedWL.FIELDS}`);
+    const r=EarnedWL.fromFeed(feed,134);
+    res.push({date:s.date,opp:s.opponent.name,home:s.isHome,ip:s.stat.inningsPitched,er:s.stat.earnedRuns,
+      W:s.stat.wins||0,L:s.stat.losses||0,starter:r&&r.id,outs:r&&r.outs,fer:r&&r.er,dec:r?r.dec:null});
+  }
+  check(S,"He's the Pirates' starter in every one (team-based path the pages use)",res.every(r=>r.starter===PID));
+  check(S,"IP and ER from the game feed match the game log",res.every(r=>r.outs===EarnedWL.ipOuts(r.ip)&&r.fer===r.er));
+  const n=f=>res.filter(f).length,dates=f=>res.filter(f).map(r=>r.date);
+  const W=n(r=>r.W),L=n(r=>r.L),EW=n(r=>r.dec===1),EL=n(r=>r.dec===-1);
+  check(S,"Traditional record 10-10",W===10&&L===10,`${W}-${L}`);
+  check(S,"Earned record 10-3",EW===10&&EL===3,`${EW}-${EL}`);
+  check(S,"EL games are 4/8 vs STL, 6/25 at MIL, 8/12 at MIL",same(dates(r=>r.dec===-1),["2025-04-08","2025-06-25","2025-08-12"]),dates(r=>r.dec===-1).join(", "));
+  check(S,"EW games are exactly his 10 traditional wins",same(dates(r=>r.dec===1),dates(r=>r.W)));
+  const nd=d=>{const r=res.find(r=>r.date===d);return r&&r.dec===0};
+  check(S,"8/2 at COL is ND (4 ER but left ahead)",nd("2025-08-02"));
+  check(S,"9/16 vs CHC is ND (3.2 IP, 3 ER, left down 2)",nd("2025-09-16"));
+  check(S,"3/27 at MIA is ND (left up 3, bullpen blew the lead)",nd("2025-03-27"));
+  check(S,"No EW without a W, no EL without an L",res.every(r=>(r.dec!==1||r.W)&&(r.dec!==-1||r.L)));
+  const lab={1:"EW","-1":"EL",0:""};
+  document.getElementById("log").innerHTML="<tr><th>Date</th><th>Opponent</th><th>IP</th><th>ER</th><th>W/L</th><th>Earned</th></tr>"+
+    res.map(r=>`<tr><td>${r.date}</td><td>${r.home?"vs":"at"} ${r.opp}</td><td>${r.ip}</td><td>${r.er}</td><td>${r.W?"W":r.L?"L":""}</td><td>${lab[r.dec]}</td></tr>`).join("");
+}catch(e){check(S,"Download from the MLB Stats API",false,e.message)}
+
+const sum=document.getElementById("sum");
+sum.textContent=fail?`${fail} failed, ${pass} passed`:`All ${pass} tests passed`;
+sum.style.color=fail?"#e66":"#6c6";
+window.TEST_RESULT={pass,fail};
+})();
+</script>
+</body>
+</html>

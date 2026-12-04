@@ -17,10 +17,12 @@ Built as a preview in Claude (chat) on Dec 1–2, 2026. **Next phase: make every
 | `standings.html` | NL standings |
 | `prospects.html` | MLB Pipeline's Pirates Top 30 prospects (reads `data/prospects.js`) |
 | `update-prospects.ps1` | Downloads the prospect lists into `data/prospects.js` (the launcher runs it once a day) |
+| `earned-wl.js` | Earned W-L rules and loader, shared by `pitching.html`, `pitching-splits.html` and the test (loaded with a `<script>` tag) |
+| `tests/earned-wl-test.html` | Unit test for Earned W-L: open it in Edge; checks the rules on made-up games and Paul Skenes' 2025 starts |
 | `game.html` | One game: Box score, Plays, Videos, Recap (opened from the schedule; **already live** from the API) |
 | `Pirates Stats.cmd` | Launcher: opens `hitting.html` in an Edge `--app` window with its own profile (`%LOCALAPPDATA%\PiratesStatsApp`), so it has no tabs, extensions or address bar; then runs `update-prospects.ps1 -MaxAgeHours 20` hidden in the background |
 
-Each page is a single self-contained HTML file with inline CSS and JS. The data is currently **embedded** as JS arrays or CSV strings (a snapshot pulled Dec 1, 2026). The menu links between pages with relative `href`s and opens them in the same window.
+Each page is a single self-contained HTML file with inline CSS and JS (the one shared script is `earned-wl.js`). The data is currently **embedded** as JS arrays or CSV strings (a snapshot pulled Dec 1, 2026). The menu links between pages with relative `href`s and opens them in the same window.
 
 ## Design rules (owner's choices, keep them)
 
@@ -77,6 +79,7 @@ Each page is a single self-contained HTML file with inline CSS and JS. The data 
 - Same idea and engine as Hitting splits, read from the Pirates pitchers' side: one record per batter faced (plus runs charged, and pitches/outs outside a finished PA). Separate cache: `pghPSplits:YYYY` (its own `VER`), dropdowns in `pghPSplitF`.
 - **Dropdowns:** Game (same as hitting) | Outing: Role (as starter / as reliever, per outing), Days of rest (from his previous Pirates outing: none, 1–4, 5+), Part of outing (first inning pitched, first batter faced), Pitch count (1–15 … 121+, first 75 / 76+, first 100 / 101+) | At-Bat: Batter (vs. L/R), Batting order (opponent's slot), Score, Inning, Outs, Runners, Count (pitcher ahead/behind).
 - Same Standard and Advanced columns as the pitching page, plus opponents' AVG/OBP/SLG/OPS in Advanced; IR/IRS/IRS% appear when As reliever is picked. Role column = season role (SP if GS ≥ half of G; POS from the player's `primaryPosition`).
+- EW / EL (same rules as the pitching page) are worked out while parsing each game and stored with the outing (VER 5 added them). Like W/L they need whole games, so they're "—" with at-bat splits; pitchers with no starts in the split also show "—".
 - W, L, SV, HLD, BS, GS and IR/IRS come from each game's boxscore pitching line, so they only show without at-bat splits (otherwise "—").
 - **Checked against MLB's pitching splits for 2026:** season, home, as starter and as reliever match on every stat for every pitcher. In at-bat splits BF, H, HR, BB, SO match; outs are within ~0.5%.
   - Runs are charged to `runners[].details.responsiblePitcher`, earned from `details.earned`.
@@ -92,6 +95,12 @@ Each page is a single self-contained HTML file with inline CSS and JS. The data 
 - **Advanced table:** IP, BF, K%, BB%, K-BB%, K/9, BB/9, HR/9, H/9, K/BB, FIP (constant 3.10), BABIP (ignores sacrifices), GO/AO, Strike%, P/IP.
 - **Relievers only:** also IR, IRS, IRS% (`inheritedRunners`, `inheritedRunnersScored`).
 - IP comes from the API as a string like `"150.1"`; convert it to outs for any math.
+- **EW / EL (Earned Wins / Earned Losses)**, owner's custom stat, right after W and L. Starts only; relievers show "—".
+  - EW: IP ≥ 5.0, ER ≤ 3, team ahead by 1+ when he left, and the team's lead never drops below 1 afterwards.
+  - EL: ER > 3 (any IP), team behind by 1+ when he left, and the team never ties or leads afterwards.
+  - Anything else (including leaving with the game tied) is a no-decision. "When he left" = score after the last play where `matchup.pitcher.id` is him; IP/ER from that game's boxscore line.
+  - The rest of the page is still the snapshot, but EW/EL load **live** (`earned-wl.js`): one schedule call, then one trimmed `feed/live` per final game for the Pirates' starter, saved in `localStorage` as `pghEWL:YYYY` (~8 KB a season; only new games are fetched). Time-frame tabs count starts by date. Matched to the snapshot by player name.
+  - Test case (`tests/earned-wl-test.html`): Paul Skenes 2025 is 10-10, earned 10-3 (EL 4/8, 6/25, 8/12; EW = his 10 W games). 2026: team earned 40-25, Skenes 10-5.
 
 ### Schedule (`schedule.html`)
 - **Tabs:** Full season | Last 7 days | Month (dropdown plus ‹ › arrows; March is folded into April like Baseball-Reference) | Next 7 days | Next 14 days.

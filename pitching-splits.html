@@ -147,13 +147,15 @@ tfoot td:first-child{color:var(--gold)}
     Click a row to highlight it. Drag across rows to highlight several, Ctrl-click to add or remove one, Shift-click to highlight everything from the last row you picked. Esc clears. Sorting a column shows the best values first (lowest ERA, highest K%), and a second click flips it.<br>
     <i></i>Team leader in that column (pitchers with at least 20% of the most innings shown).<br>
     Role column: SP if at least half of his games this season were starts, otherwise RP; position players who pitched are POS. The Role dropdown is per outing (started that game or came in from the bullpen). IR = inherited runners, IRS = how many scored; they show in Advanced when As reliever is picked.<br>
+    EW / EL = earned wins and losses, counted for starts only. An earned win needs 5+ IP, 3 or fewer earned runs, the lead when he left, and the team never giving up that lead. An earned loss needs 4+ earned runs (any IP), a deficit when he left, and the team never tying or leading again. Every other start is a no-decision; pitchers with no starts in the split show —. Like W and L, they need whole games, so they're blank with at-bat splits.<br>
     Built from each game's play-by-play in the MLB Stats API (statsapi.mlb.com). Games are downloaded once and saved on this PC; after that, only new games are fetched. Runs are charged to the pitcher responsible for the runner and count in the situation they scored in, so at-bat splits still have an ERA (MLB leaves it blank there). Days of rest only counts outings for the Pirates. FIP uses a 3.10 constant and BABIP ignores sacrifices.
   </p>
 </main>
 
+<script src="earned-wl.js"></script>
 <script>
 {
-const TEAM=134, VER=4, CK="pghPSplits:";
+const TEAM=134, VER=5, CK="pghPSplits:";
 const MON=["","January","February","March","April","May","June","July","August","September","October","November","December"];
 const WD=[["1","Mondays"],["2","Tuesdays"],["3","Wednesdays"],["4","Thursdays"],["5","Fridays"],["6","Saturdays"],["0","Sundays"]];
 const ORD=["","1st","2nd","3rd","4th","5th","6th","7th","8th","9th"];
@@ -163,14 +165,14 @@ const ORD=["","1st","2nd","3rd","4th","5th","6th","7th","8th","9th"];
 //          scoreDiff, inning, outs, bases, leadoff, count, pitcher's pitch count, first inning of outing, first batter of outing, started game]
 // kind 0 = batter faced, 1 = run charged, 4 = pitches/outs outside a finished plate appearance
 const RK=["k","p","ev","np","sk","or","go","ao","er","bs","slot","sd","inn","o","b","lo","c","pc","fi","fb","sp"];
-// appearance: [pitcherId, started, W, L, SV, HLD, BS, IR, IRS, position player]
-const AK=["p","GS","W","L","SV","HLD","BS","IR","IRS","pos"];
+// appearance: [pitcherId, started, W, L, SV, HLD, BS, IR, IRS, position player, earned win, earned loss]
+const AK=["p","GS","W","L","SV","HLD","BS","IR","IRS","pos","EW","EL"];
 const PA_EV={single:"1B",double:"2B",triple:"3B",home_run:"HR",walk:"BB",intent_walk:"IBB",hit_by_pitch:"HBP",
   strikeout:"SO",strikeout_double_play:"SO",strikeout_triple_play:"SO",sac_fly:"SF",sac_fly_double_play:"SF",
   sac_bunt:"SH",sac_bunt_double_play:"SH",catcher_interf:"CI",field_out:"O",force_out:"O",fielders_choice:"O",
   fielders_choice_out:"O",field_error:"O",double_play:"O",triple_play:"O",grounded_into_double_play:"O",batter_interference:"O"};
 const BI={"1B":0,"2B":1,"3B":2};
-const FIELDS="gameData,datetime,teams,home,away,id,venue,fieldInfo,turfType,players,batSide,primaryPosition,code,liveData,plays,allPlays,result,eventType,rbi,awayScore,homeScore,about,inning,isTopInning,count,balls,strikes,outs,matchup,batter,pitcher,pitchHand,postOnFirst,postOnSecond,postOnThird,runners,movement,originBase,end,isOut,details,runner,playIndex,responsiblePitcher,earned,isStrike,isInPlay,hitData,trajectory,playEvents,index,isPitch,isSubstitution,player,position,abbreviation,battingOrder,boxscore,person,fullName,pitchers,stats,pitching,gamesStarted,wins,losses,saves,holds,blownSaves,inheritedRunners,inheritedRunnersScored";
+const FIELDS="gameData,datetime,teams,home,away,id,venue,fieldInfo,turfType,players,batSide,primaryPosition,code,liveData,plays,allPlays,result,eventType,rbi,awayScore,homeScore,about,inning,isTopInning,count,balls,strikes,outs,matchup,batter,pitcher,pitchHand,postOnFirst,postOnSecond,postOnThird,runners,movement,originBase,end,isOut,details,runner,playIndex,responsiblePitcher,earned,isStrike,isInPlay,hitData,trajectory,playEvents,index,isPitch,isSubstitution,player,position,abbreviation,battingOrder,boxscore,person,fullName,pitchers,stats,pitching,gamesStarted,wins,losses,saves,holds,blownSaves,inheritedRunners,inheritedRunnersScored,inningsPitched,earnedRuns";
 
 function parseGame(feed){
   const gd=feed.gameData,ld=feed.liveData,isHome=gd.teams.home.id===TEAM;
@@ -180,7 +182,9 @@ function parseGame(feed){
   const order=bx[us].pitchers||[],names={},apps=[];
   order.forEach((id,i)=>{const pl=ours["ID"+id];if(!pl)return;const s=(pl.stats||{}).pitching||{};names[id]=pl.person.fullName;
     const ab=((gd.players["ID"+id]||{}).primaryPosition||pl.position||{}).abbreviation;
-    apps.push([id,i===0?1:0,s.wins||0,s.losses||0,s.saves||0,s.holds||0,s.blownSaves||0,s.inheritedRunners||0,s.inheritedRunnersScored||0,ab&&ab!=="P"&&ab!=="TWP"?1:0])});
+    // earned W-L (earned-wl.js): starters only
+    const ew=i===0?EarnedWL.decide(ld.plays.allPlays||[],id,isHome,EarnedWL.ipOuts(s.inningsPitched),s.earnedRuns||0):0;
+    apps.push([id,i===0?1:0,s.wins||0,s.losses||0,s.saves||0,s.holds||0,s.blownSaves||0,s.inheritedRunners||0,s.inheritedRunnersScored||0,ab&&ab!=="P"&&ab!=="TWP"?1:0,ew>0?1:0,ew<0?1:0])});
   const starter=order[0];
   const recs=[],pcount={},firstInn={},faced={};
   let half=null,base=[0,0,0],outs=0,sA=0,sH=0,lead=true,maxInn=0,mound=starter;
@@ -369,8 +373,8 @@ document.getElementById("reset").addEventListener("click",()=>{st.f={};saveF();b
 function saveF(){try{localStorage.setItem("pghPSplitF",JSON.stringify(st.f))}catch(e){}}
 
 // ---------- adding up ----------
-const COUNT=["G","GS","W","L","SV","HLD","BS","IR","IRS","outs","BF","AB","H","D","T","HR","R","ER","BB","IBB","SO","HBP","SF","NP","STR","GO","AO"];
-const GAMEONLY=["GS","W","L","SV","HLD","BS","IR","IRS"];
+const COUNT=["G","GS","W","L","EW","EL","SV","HLD","BS","IR","IRS","outs","BF","AB","H","D","T","HR","R","ER","BB","IBB","SO","HBP","SF","NP","STR","GO","AO"];
+const GAMEONLY=["GS","W","L","EW","EL","SV","HLD","BS","IR","IRS"];
 function aggregate(){
   const act=FLAT.filter(f=>st.f[f.id]).map(f=>({lv:f.lv,t:f.o.find(o=>o[0]===st.f[f.id])[2]}));
   const gt=act.filter(a=>a.lv==="g").map(a=>a.t),at=act.filter(a=>a.lv==="a").map(a=>a.t),rt=act.filter(a=>!a.lv).map(a=>a.t);
@@ -393,7 +397,7 @@ function aggregate(){
       else if(e==="SO"){p.AB++;p.SO++}else if(e==="SF")p.SF++;else if(e==="O")p.AB++;
     }
   }
-  const list=Object.values(P).map(p=>{p.G=p.gs.size;if(rt.length)GAMEONLY.forEach(k=>p[k]=null);return p}).filter(p=>p.BF||p.outs||p.R||p.G);
+  const list=Object.values(P).map(p=>{p.G=p.gs.size;if(!p.GS){p.EW=null;p.EL=null}if(rt.length)GAMEONLY.forEach(k=>p[k]=null);return p}).filter(p=>p.BF||p.outs||p.R||p.G);
   return {list,teamG:tg.size,pa:!!rt.length};
 }
 
@@ -417,7 +421,7 @@ const r3=v=>v==null?"—":(v>=1?v.toFixed(3):v.toFixed(3).replace(/^0/,""));
 const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
 const int=v=>v==null?"—":String(v);
 // [key, label, format, better: 1 high / -1 low / 0 none, leaderEligible]
-const STD=[["name","Player"],["role","Role"],["W","W",int,1,1],["L","L",int,0],["ERA","ERA",f2,-1,1],["G","G",int,0],["GS","GS",int,0],["SV","SV",int,1,1],["HLD","HLD",int,1,1],["BS","BS",int,0],["outs","IP",ipf,1,1],["H","H",int,0],["R","R",int,0],["ER","ER",int,0],["HR","HR",int,0],["BB","BB",int,0],["SO","SO",int,1,1],["HBP","HBP",int,0],["WHIP","WHIP",f2,-1,1]];
+const STD=[["name","Player"],["role","Role"],["W","W",int,1,1],["L","L",int,0],["EW","EW",int,1,1,EarnedWL.TIP],["EL","EL",int,0,0,EarnedWL.TIP],["ERA","ERA",f2,-1,1],["G","G",int,0],["GS","GS",int,0],["SV","SV",int,1,1],["HLD","HLD",int,1,1],["BS","BS",int,0],["outs","IP",ipf,1,1],["H","H",int,0],["R","R",int,0],["ER","ER",int,0],["HR","HR",int,0],["BB","BB",int,0],["SO","SO",int,1,1],["HBP","HBP",int,0],["WHIP","WHIP",f2,-1,1]];
 const ADV=[["name","Player"],["role","Role"],["outs","IP",ipf,1],["BF","BF",int,0],["AVG","AVG",r3,-1,1],["OBP","OBP",r3,-1,1],["SLG","SLG",r3,-1,1],["OPS","OPS",r3,-1,1],["Kp","K%",pct,1,1],["BBp","BB%",pct,-1,1],["KBB","K-BB%",pct,1,1],["K9","K/9",f1,1,1],["BB9","BB/9",f1,-1,1],["HR9","HR/9",f2,-1,1],["H9","H/9",f1,-1,1],["SOBB","K/BB",f2,1,1],["FIP","FIP",f2,-1,1],["BABIP","BABIP",r3,-1,1],["GOAO","GO/AO",f2,0],["STRp","Strike%",pct,1,1],["PIP","P/IP",f1,-1,1]];
 const ADV_RP=[...ADV,["IR","IR",int,0],["IRS","IRS",int,0],["IRSp","IRS%",pct,-1,1]];
 const better={};[...STD,...ADV_RP].forEach(c=>better[c[0]]=c[3]||0);
@@ -462,7 +466,7 @@ function table(id,cols){
   const el=document.getElementById(id);
   const s=st.sort[id],list=rows(),srt=sorted(list,s),L=leaders(list,cols),tot=totals();
   order[id]=srt.map(p=>p.name);
-  const head=cols.map(([k,l])=>`<th data-k="${k}" class="${k==="role"?"pos ":""}${s.k===k?"on"+(s.asc?" asc":""):""}" scope="col">${l}</th>`).join("");
+  const head=cols.map(([k,l,,,,tip])=>`<th data-k="${k}" class="${k==="role"?"pos ":""}${s.k===k?"on"+(s.asc?" asc":""):""}" scope="col"${tip?` title="${esc(tip)}"`:""}>${l}</th>`).join("");
   const body=srt.length?srt.map(p=>`<tr data-n="${esc(p.name)}" class="${st.sel.has(p.name)?"sel":""}">`+cols.map(([k,,fmt])=>{
       if(!fmt)return `<td class="${k==="role"?"pos":""}">${esc(p[k])}</td>`;
       const lead=L[k]!=null&&p[k]===L[k]&&p.outs>=L.floor;
@@ -486,7 +490,7 @@ function render(){
   document.getElementById("reset").hidden=!picked.length;
   const bf=AGG.list.reduce((a,p)=>a+p.BF,0),outs=AGG.list.reduce((a,p)=>a+p.outs,0);
   let note=`<strong>${DATA.season}</strong> · ${picked.length?picked.join(" · "):"all games"} · ${AGG.teamG} team game${AGG.teamG===1?"":"s"}, ${ipf(outs)} IP, ${bf.toLocaleString()} batters`;
-  if(AGG.pa)note+=` · <span class="warn">W, L, SV, HLD, BS and inherited runners need whole games, so they're blank with at-bat splits</span>`;
+  if(AGG.pa)note+=` · <span class="warn">W, L, EW, EL, SV, HLD, BS and inherited runners need whole games, so they're blank with at-bat splits</span>`;
   if(DATA.stale)note+=` · <span class="warn">couldn't reach MLB, showing saved data</span>`;
   if(DATA.missing)note+=` · <span class="warn">${DATA.missing} game${DATA.missing>1?"s":""} failed to load (reload to retry)</span>`;
   document.getElementById("range").innerHTML=note;

@@ -137,10 +137,12 @@ tfoot td:first-child{color:var(--gold)}
     <i></i>Team leader in that column (pitchers with at least 20% of the most innings shown).<br>
     IR = inherited runners (on base when he entered), IRS = how many of them scored, IRS% = IRS ÷ IR, lower is better. These three columns appear in Advanced when Relievers is selected.<br>
     Role: SP if at least half of a pitcher's games in that span were starts, otherwise RP. Position players who pitched are listed as POS.<br>
+    EW / EL = earned wins and losses, counted for starts only. An earned win needs 5+ IP, 3 or fewer earned runs, the lead when he left, and the team never giving up that lead. An earned loss needs 4+ earned runs (any IP), a deficit when he left, and the team never tying or leading again. Every other start is a no-decision, so EW is never more than W and EL never more than L. Pitchers with no starts show —. These two columns load live from each game's play-by-play, downloaded once and saved on this PC.<br>
     Data from the MLB Stats API (statsapi.mlb.com), pulled Dec 1, 2026. Last 15 games = the team's final 15 games, Sep 11–27. FIP uses a 3.10 constant and BABIP ignores sacrifices, so both can differ a little from FanGraphs or Savant.
   </p>
 </main>
 
+<script src="earned-wl.js"></script>
 <script>
 {
 const F="name,G,GS,W,L,SV,HLD,BS,IP,H,R,ER,HR,BB,IBB,SO,HBP,BF,NP,STR,GO,AO,WP".split(",");
@@ -148,10 +150,13 @@ const RAW={"season": "Rafael Flores Jr.,1,0,0,0,0,0,0,1.0,2,0,0,0,0,0,0,0,5,8,7,
 const IRD={"season": {"Tyler Callihan": [2, 0], "Noah Murdock": [6, 3], "Lake Bachar": [1, 0], "Yohan Ramírez": [36, 7], "Mason Montgomery": [28, 5], "Evan Sisk": [30, 16], "Gregory Soto": [22, 7], "Carmen Mlodzinski": [6, 1], "Khristian Curtis": [2, 2], "Antwone Kelly": [1, 0], "Brandon Eisert": [10, 2], "Luke Weaver": [5, 3], "Justin Lawrence": [2, 1], "Isaac Mattson": [16, 8], "Dennis Santana": [5, 0], "Brandan Bidois": [12, 2], "Ron Marinaccio": [2, 0], "Hunter Barco": [2, 1], "Chris Devenski": [5, 5], "Hunter Stratton": [2, 0], "Cam Sanders": [2, 0]}, "week": {"Evan Sisk": [3, 1], "Luke Weaver": [2, 0], "Khristian Curtis": [2, 2], "Brandon Eisert": [1, 0]}, "g15": {"Yohan Ramírez": [3, 0], "Evan Sisk": [3, 1], "Luke Weaver": [2, 0], "Mason Montgomery": [1, 0], "Wilber Dotel": [2, 2], "Brandon Eisert": [3, 2], "Carmen Mlodzinski": [3, 1], "Khristian Curtis": [2, 2], "Gregory Soto": [1, 1]}, "d90": {"Tyler Callihan": [2, 0], "Noah Murdock": [6, 3], "Mason Montgomery": [12, 2], "Yohan Ramírez": [16, 1], "Lake Bachar": [1, 0], "Gregory Soto": [9, 5], "Wilber Dotel": [2, 2], "Carmen Mlodzinski": [6, 1], "Khristian Curtis": [2, 2], "Brandon Eisert": [10, 2], "Luke Weaver": [5, 3], "Evan Sisk": [10, 6], "Ron Marinaccio": [2, 0], "Hunter Stratton": [2, 0], "Isaac Mattson": [4, 4]}};
 const POSPLAYERS=new Set(["Tyler Callihan","Rafael Flores Jr."]);
 const SPLITS=[
-  {id:"season",label:"2026",range:"<strong>2026 regular season</strong> · full season"},
-  {id:"week",label:"Past week",range:"<strong>Last 7 days</strong> · Sep 21 – Sep 27"},
-  {id:"g15",label:"Last 15 games",range:"<strong>Last 15 team games</strong> · Sep 11 – Sep 27"},
-  {id:"d90",label:"Last 90 days",range:"<strong>Last 90 days</strong> · Jun 30 – Sep 27"}];
+  {id:"season",label:"2026",from:"",range:"<strong>2026 regular season</strong> · full season"},
+  {id:"week",label:"Past week",from:"2026-09-21",range:"<strong>Last 7 days</strong> · Sep 21 – Sep 27"},
+  {id:"g15",label:"Last 15 games",from:"2026-09-11",range:"<strong>Last 15 team games</strong> · Sep 11 – Sep 27"},
+  {id:"d90",label:"Last 90 days",from:"2026-06-30",range:"<strong>Last 90 days</strong> · Jun 30 – Sep 27"}];
+const SEASON=2026,THRU="2026-09-27";
+// earned W-L (earned-wl.js), loaded live after the page draws: state "load" | "ok" | "err"
+const EWL={state:"load",starts:[],msg:"",stale:false,missing:0};
 
 const parse=t=>t.trim().split("\n").map(l=>{const v=l.split(",");const o={};F.forEach((k,i)=>{
   if(i===0)o[k]=v[i];else if(k==="IP"){const[a,b]=v[i].split(".");o.outs=+a*3+(+b||0)}else o[k]=+v[i]});return o});
@@ -176,11 +181,12 @@ const f1=v=>v==null?"—":v.toFixed(1);
 const r3=v=>v==null?"—":v.toFixed(3).replace(/^0/,"");
 const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
 const int=v=>v==null?"—":String(v);
+const ewf=v=>EWL.state==="load"?"…":v==null?"—":String(v);
 // [key, label, format, better: 1 high / -1 low / 0 none, leaderEligible]
-const STD=[["name","Player"],["role","Role"],["W","W",int,1,1],["L","L",int,0],["ERA","ERA",f2,-1,1],["G","G",int,0],["GS","GS",int,0],["SV","SV",int,1,1],["HLD","HLD",int,1,1],["BS","BS",int,0],["outs","IP",ipf,1,1],["H","H",int,0],["R","R",int,0],["ER","ER",int,0],["HR","HR",int,0],["BB","BB",int,0],["SO","SO",int,1,1],["HBP","HBP",int,0],["WHIP","WHIP",f2,-1,1]];
+const STD=[["name","Player"],["role","Role"],["W","W",int,1,1],["L","L",int,0],["EW","EW",ewf,1,1,EarnedWL.TIP],["EL","EL",ewf,0,0,EarnedWL.TIP],["ERA","ERA",f2,-1,1],["G","G",int,0],["GS","GS",int,0],["SV","SV",int,1,1],["HLD","HLD",int,1,1],["BS","BS",int,0],["outs","IP",ipf,1,1],["H","H",int,0],["R","R",int,0],["ER","ER",int,0],["HR","HR",int,0],["BB","BB",int,0],["SO","SO",int,1,1],["HBP","HBP",int,0],["WHIP","WHIP",f2,-1,1]];
 const ADV=[["name","Player"],["role","Role"],["outs","IP",ipf,1],["BF","BF",int,0],["Kp","K%",pct,1,1],["BBp","BB%",pct,-1,1],["KBB","K-BB%",pct,1,1],["K9","K/9",f1,1,1],["BB9","BB/9",f1,-1,1],["HR9","HR/9",f2,-1,1],["H9","H/9",f1,-1,1],["SOBB","K/BB",f2,1,1],["FIP","FIP",f2,-1,1],["BABIP","BABIP",r3,-1,1],["GOAO","GO/AO",f2,0],["STRp","Strike%",pct,1,1],["PIP","P/IP",f1,-1,1]];
 const ADV_RP=[...ADV,["IR","IR",int,0],["IRS","IRS",int,0],["IRSp","IRS%",pct,-1,1]];
-const COUNT=["IR","IRS","G","GS","W","L","SV","HLD","BS","outs","H","R","ER","HR","BB","IBB","SO","HBP","BF","NP","STR","GO","AO","WP"];
+const COUNT=["IR","IRS","G","GS","W","L","EW","EL","SV","HLD","BS","outs","H","R","ER","HR","BB","IBB","SO","HBP","BF","NP","STR","GO","AO","WP"];
 const better={};[...STD,...ADV_RP].forEach(c=>better[c[0]]=c[3]||0);
 
 const st={split:"season",role:"all",minIP:0,sort:{std:{k:"outs",asc:false},adv:{k:"FIP",asc:true}},sel:new Set(),anchor:null};
@@ -194,7 +200,13 @@ document.getElementById("role").addEventListener("click",e=>{const b=e.target.cl
 document.getElementById("minip").addEventListener("change",e=>{st.minIP=+e.target.value;render()});
 
 let order={std:[],adv:[]};
-function rows(){return DATA[st.split].map(derive).filter(p=>st.only?st.only.has(p.name):(p.outs>=st.minIP*3&&(st.role==="all"||p.role===st.role)))}
+// EW / EL per pitcher in this span; pitchers without a start in it get null (shown as —)
+function earned(){
+  const sp=SPLITS.find(s=>s.id===st.split),m={};
+  for(const x of EWL.starts)if((!sp.from||x.d>=sp.from)&&x.d<=THRU){const e=m[x.name]||(m[x.name]={EW:0,EL:0});if(x.dec>0)e.EW++;else if(x.dec<0)e.EL++}
+  return m;
+}
+function rows(){const m=earned();return DATA[st.split].map(p=>{const e=m[p.name];return derive(Object.assign({},p,{EW:p.GS?(e?e.EW:0):null,EL:p.GS?(e?e.EL:0):null}))}).filter(p=>st.only?st.only.has(p.name):(p.outs>=st.minIP*3&&(st.role==="all"||p.role===st.role)))}
 function sorted(list,s){
   const out=list.slice();
   out.sort((a,b)=>{const x=a[s.k],y=b[s.k];
@@ -215,7 +227,7 @@ function team(list){const t={name:"Totals",G:0};COUNT.forEach(k=>t[k]=list.reduc
 function table(id,cols){
   const s=st.sort[id],list=rows(),srt=sorted(list,s),L=leaders(list,cols),tot=team(list);
   order[id]=srt.map(p=>p.name);
-  const head=cols.map(([k,l])=>`<th data-k="${k}" class="${k==="role"?"pos ":""}${s.k===k?"on"+(s.asc?" asc":""):""}" scope="col">${l}</th>`).join("");
+  const head=cols.map(([k,l,,,,tip])=>`<th data-k="${k}" class="${k==="role"?"pos ":""}${s.k===k?"on"+(s.asc?" asc":""):""}" scope="col"${tip?` title="${esc(tip)}"`:""}>${l}</th>`).join("");
   const body=srt.length?srt.map(p=>`<tr data-n="${esc(p.name)}">`+cols.map(([k,,fmt])=>{
       if(!fmt)return `<td class="${k==="role"?"pos":""}">${esc(p[k])}</td>`;
       const lead=L[k]!=null&&p[k]===L[k]&&p.outs>=L.floor;
@@ -233,7 +245,7 @@ function paintSel(){
 function render(){
   SPLITS.forEach(s=>document.getElementById("tab-"+s.id).setAttribute("aria-selected",s.id===st.split));
   document.querySelectorAll("#role .tab").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===st.role));
-  document.getElementById("range").innerHTML=SPLITS.find(s=>s.id===st.split).range;
+  document.getElementById("range").innerHTML=SPLITS.find(s=>s.id===st.split).range+(EWL.msg?` · <span class="ewl">${EWL.msg}</span>`:"");
   const ac=advCols();if(!ac.some(c=>c[0]===st.sort.adv.k))st.sort.adv={k:"FIP",asc:true};
   table("std",STD);table("adv",ac);paintSel();
 }
@@ -275,6 +287,12 @@ document.querySelectorAll(".drawer a[href='#']").forEach(a=>a.addEventListener("
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(document.body.classList.contains("open"))closeMenu();else clearAll()});
 
 render();
+EarnedWL.loadSeason(SEASON,(done,total)=>{EWL.msg=`Earned W-L: downloading play-by-play, ${done} of ${total} games${total>20?" (first time only)":""}`;if(!done)return render();
+  if(done%10===0||done===total)document.querySelectorAll(".ewl").forEach(e=>e.textContent=EWL.msg)})
+  .then(r=>{EWL.state="ok";EWL.starts=r.starts;
+    EWL.msg=r.missing?`Earned W-L: ${r.missing} game${r.missing>1?"s":""} failed to load (reload to retry)`:r.stale?"Earned W-L: couldn't reach MLB, showing saved data":"";
+    render()})
+  .catch(()=>{EWL.state="err";EWL.msg="Earned W-L: couldn't reach the MLB Stats API";render()});
 }
 </script>
 </body>
