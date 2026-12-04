@@ -101,15 +101,24 @@ tbody tr.sel td .pos,tbody tr.sel td .nt,tbody tr.sel td .dc{color:#000}
 .play ol .ch{color:var(--gold)}
 @media(max-width:600px){.play{grid-template-columns:minmax(0,1fr) auto}.play .ev{grid-column:1/-1}.play .scr{grid-column:2;grid-row:2}}
 /* videos */
-.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:16px}
 .vid{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .vid .frame{position:relative;aspect-ratio:16/9;background:#222;border:0;padding:0;cursor:pointer;display:block;width:100%}
 .vid .frame img{width:100%;height:100%;object-fit:cover;display:block}
 .vid .frame .pl{position:absolute;inset:auto auto 8px 8px;background:rgba(0,0,0,.75);color:#fff;border-radius:6px;padding:2px 8px 2px 6px;font:600 13px "Barlow Semi Condensed",sans-serif;display:flex;gap:5px;align-items:center}
 .vid .frame .pl::before{content:"";border-left:9px solid var(--gold);border-top:6px solid transparent;border-bottom:6px solid transparent}
 .vid .frame:hover .pl,.vid .frame:focus-visible .pl{outline:2px solid var(--gold)}
-.vid video{width:100%;aspect-ratio:16/9;display:block;background:#000}
-.vid p{margin:0;padding:10px 12px 12px;font-size:15px;line-height:1.35}
+.vid p{margin:0;padding:10px 12px 12px;font-size:16px;line-height:1.35}
+/* popup video player */
+.player{width:min(1200px,94vw,calc((100vh - 150px) * 16 / 9));max-width:none;padding:0;border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:10px;background:var(--bar);color:var(--ink)}
+.player::backdrop{background:rgba(0,0,0,.78)}
+.player .ph{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px}
+.player h3{margin:0;flex:1;font:700 22px/1.15 "Barlow Condensed",sans-serif}
+.player .pn{color:var(--dim);font:500 14px "Barlow Semi Condensed",sans-serif;white-space:nowrap}
+.player button{width:40px;height:40px;flex:none;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:22px;line-height:1}
+.player button:hover,.player button:focus-visible{border-color:var(--gold);outline:none}
+.player button:disabled{opacity:.35;cursor:default;border-color:var(--line)}
+.player video{display:block;width:100%;aspect-ratio:16/9;background:#000}
 .vid.cg{border-color:var(--gold)}
 /* recap */
 .recap{max-width:760px}
@@ -168,8 +177,19 @@ tbody tr.sel td .pos,tbody tr.sel td .nt,tbody tr.sel td .dc{color:#000}
   <div class="head" id="head"></div>
   <div class="tabs" role="tablist" id="tabs"></div>
   <div id="view"><div class="empty">Loading the game…</div></div>
-  <p class="note" id="foot">Box score and plays from the MLB Stats API (statsapi.mlb.com); videos and recap from MLB.com, loaded only when you open their tab. Click a player row to highlight it; drag, Ctrl-click and Shift-click work like the stats pages, and Esc clears.</p>
+  <p class="note" id="foot">Box score and plays from the MLB Stats API (statsapi.mlb.com); videos and recap from MLB.com, loaded only when you open their tab. Click a player row to highlight it; drag, Ctrl-click and Shift-click work like the stats pages, and Esc clears. Videos open in a popup player; ‹ › (or the arrow keys) step through them, and Esc or a click outside closes it.</p>
 </main>
+
+<dialog class="player" id="player" aria-labelledby="pTitle">
+  <div class="ph">
+    <h3 id="pTitle"></h3>
+    <span class="pn" id="pNum"></span>
+    <button id="pPrev" aria-label="Previous video">‹</button>
+    <button id="pNext" aria-label="Next video">›</button>
+    <button id="pClose" aria-label="Close video">✕</button>
+  </div>
+  <video id="pVideo" controls playsinline preload="none"></video>
+</dialog>
 
 <script>
 {
@@ -341,7 +361,8 @@ function videosView(){
   if(!items.length)return `<div class="empty">No videos for this game yet.</div>`;
   const list=items.map(x=>({x,mp4:((x.playbacks||[]).find(p=>p.name==="mp4Avc")||{}).url,cg:/^condensed game/i.test(x.headline||"")}))
     .filter(v=>v.mp4).sort((a,b)=>(b.cg-a.cg)||String(a.x.date).localeCompare(String(b.x.date)));
-  return `<div class="vids">${list.map(v=>`<article class="vid${v.cg?" cg":""}"><button class="frame" data-src="${esc(v.mp4)}" aria-label="Play: ${esc(v.x.headline)}"><img loading="lazy" alt="" src="${esc(cut(v.x.image,320))}"><span class="pl">${esc((v.x.duration||"").replace(/^00:/,""))}</span></button><p>${esc(v.x.headline)}</p></article>`).join("")}</div>`;
+  st.vlist=list.map(v=>({src:v.mp4,title:v.x.headline||""}));
+  return `<div class="vids">${list.map((v,i)=>`<article class="vid${v.cg?" cg":""}"><button class="frame" data-i="${i}" aria-label="Play: ${esc(v.x.headline)}"><img loading="lazy" alt="" src="${esc(cut(v.x.image,480))}"><span class="pl">${esc((v.x.duration||"").replace(/^00:/,""))}</span></button><p>${esc(v.x.headline)}</p></article>`).join("")}</div>`;
 }
 // keep only paragraphs and plain links from the MLB article (drops embeds, scripts, social posts)
 function cleanBody(html){
@@ -391,11 +412,34 @@ view.addEventListener("click",e=>{
   const c=e.target.closest(".chip");if(c){st.scoring=c.dataset.f==="scoring";render();return}
   if(e.target.closest("#retryC")){st.contentErr=null;render();return}
   const f=e.target.closest(".frame");
-  if(f){
-    view.querySelectorAll("video").forEach(v=>v.pause());
-    const v=document.createElement("video");v.controls=true;v.preload="auto";v.src=f.dataset.src;
-    f.replaceWith(v);v.play().catch(()=>{});
-  }
+  if(f)openVideo(+f.dataset.i);
+});
+
+// ---------- popup video player (a native <dialog>; the video loads only when opened)
+const player=document.getElementById("player"),pVideo=document.getElementById("pVideo");
+let pIdx=-1;
+function openVideo(i){
+  const v=(st.vlist||[])[i];if(!v)return;
+  pIdx=i;
+  document.getElementById("pTitle").textContent=v.title;
+  document.getElementById("pNum").textContent=`${i+1} of ${st.vlist.length}`;
+  document.getElementById("pPrev").disabled=i===0;
+  document.getElementById("pNext").disabled=i===st.vlist.length-1;
+  pVideo.src=v.src;
+  if(!player.open)player.showModal();
+  pVideo.play().catch(()=>{});
+}
+function closeVideo(){if(player.open)player.close()}
+// stop the download when the popup closes (Esc, ✕ or a click outside)
+player.addEventListener("close",()=>{pVideo.pause();pVideo.removeAttribute("src");pVideo.load();pIdx=-1});
+document.getElementById("pClose").addEventListener("click",closeVideo);
+document.getElementById("pPrev").addEventListener("click",()=>openVideo(pIdx-1));
+document.getElementById("pNext").addEventListener("click",()=>openVideo(pIdx+1));
+player.addEventListener("click",e=>{if(e.target===player)closeVideo()});
+player.addEventListener("keydown",e=>{
+  if(e.target===pVideo&&(e.key==="ArrowLeft"||e.key==="ArrowRight"))return; // let the video seek
+  if(e.key==="ArrowLeft"&&pIdx>0){e.preventDefault();openVideo(pIdx-1)}
+  if(e.key==="ArrowRight"&&pIdx<st.vlist.length-1){e.preventDefault();openVideo(pIdx+1)}
 });
 
 async function load(){

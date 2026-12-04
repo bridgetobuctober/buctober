@@ -112,7 +112,7 @@ Each page is a single self-contained HTML file with inline CSS and JS. The data 
 - **Tabs** (kept in the URL hash, e.g. `#plays`): Box score | Plays | Videos | Recap.
   - **Box score:** each team's batters (AB R H RBI HR BB K LOB, season AVG/OPS; subs indented with their a-/b- notes) and pitchers (IP H R ER BB K HR PC-ST, ERA, decision note), plus the API's batting/baserunning/fielding notes and game info. Rows highlight like every other table.
   - **Plays:** by half-inning with R/H/E/LOB, substitutions and steals as dim lines, scoring plays with a gold edge and the score; each at-bat has a collapsible pitch list (pitch, type, mph, count, ABS challenges). All plays / Scoring plays chips.
-  - **Videos** and **Recap** use `/api/v1/game/{pk}/content` and load only when their tab is opened. Videos show small thumbnails; a video loads only when clicked (mp4Avc playback). The recap keeps only paragraphs and plain links from the MLB.com article (embeds and scripts are dropped).
+  - **Videos** and **Recap** use `/api/v1/game/{pk}/content` and load only when their tab is opened. Videos show 480px-wide thumbnails (grid columns at least 400px); clicking one opens a popup player (a native `<dialog>`, like baseball.theater) with the title, "N of M", ‹ › buttons (arrow keys work too) and ✕. Esc or a click outside closes it, and closing clears the video's `src` so the download stops. A video loads only when opened (mp4Avc playback). The recap keeps only paragraphs and plain links from the MLB.com article (embeds and scripts are dropped).
 - Box score and plays come from `/api/v1.1/game/{pk}/feed/live`. A Refresh button shows for games that aren't final.
 
 ### Roster (`roster.html`)
