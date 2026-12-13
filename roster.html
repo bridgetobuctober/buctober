@@ -177,7 +177,7 @@ const POSORD=["C","1B","2B","3B","SS","LF","CF","RF","DH","P"];
 
 const VIEWS=[{id:"depth",label:"Depth chart"},{id:"r40",label:"40-man roster"},{id:"active",label:"Active roster"},{id:"tx",label:"Transactions"}];
 const TXF=[{id:"all",label:"All"},{id:"trade",label:"Trades",test:t=>t==="Trade"||t.includes("Waivers")},{id:"sign",label:"Signings",test:t=>t.startsWith("Signed")||t==="Selected"},{id:"move",label:"Roster moves",test:t=>!(t==="Trade"||t.includes("Waivers")||t.startsWith("Signed")||t==="Selected")}];
-const st={view:"depth",txf:"all",txMonth:"last15",txPlayer:"",sel:new Set(),anchor:null};
+const st={view:"r40",txf:"all",txMonth:"last15",txPlayer:"",sel:new Set(),anchor:null};
 
 document.getElementById("tabs").innerHTML=VIEWS.map(v=>`<button class="tab" role="tab" id="tab-${v.id}" data-v="${v.id}">${v.label}</button>`).join("");
 document.getElementById("txf").innerHTML=TXF.map(f=>`<button class="tab" data-f="${f.id}">${f.label}</button>`).join("");
