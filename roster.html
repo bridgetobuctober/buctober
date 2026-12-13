@@ -157,6 +157,7 @@ tr.sel .gone{border-color:#000;color:#000}
   <p class="note" id="note"></p>
 </main>
 
+<script src="player-link.js"></script>
 <script>
 {
 const R40=[["60", "Akil Baddoo", "LF", "L", "L", "5' 11\"", "216", "1998-08-16", "2021-04-04"], ["62", "Antwone Kelly", "P", "R", "R", "5' 10\"", "238", "2003-09-01", "2026-06-12"], ["", "Axiel Plaz", "C", "R", "R", "5' 11\"", "165", "2005-08-12", ""], ["25", "Billy Cook", "CF", "R", "R", "6' 0\"", "204", "1999-01-07", "2024-09-08"], ["14", "Brandon Eisert", "P", "L", "L", "6' 2\"", "210", "1998-01-19", "2024-06-17"], ["35", "Braxton Ashcraft", "P", "L", "R", "6' 5\"", "218", "1999-10-05", "2025-05-26"], ["10", "Bryan Reynolds", "LF", "S", "R", "6' 2\"", "210", "1995-01-27", "2019-04-20"], ["36", "Bubba Chandler", "P", "S", "R", "6' 3\"", "206", "2002-09-14", "2025-08-22"], ["50", "Carmen Mlodzinski", "P", "R", "R", "6' 2\"", "210", "1999-02-19", "2023-06-16"], ["26", "Connor Wong", "C", "R", "R", "5' 10\"", "190", "1996-05-19", "2021-06-22"], ["13", "Endy Rodríguez", "C", "S", "R", "6' 0\"", "207", "2000-05-26", "2023-07-17"], ["55", "Esmerlyn Valdez", "RF", "R", "R", "6' 2\"", "234", "2004-01-27", "2026-05-22"], ["48", "Evan Sisk", "P", "L", "L", "6' 2\"", "214", "1997-04-23", "2025-04-15"], ["45", "Hunter Barco", "P", "L", "L", "6' 4\"", "229", "2000-12-15", "2025-09-23"], ["38", "JP Sears", "P", "R", "L", "5' 11\"", "180", "1996-02-19", "2022-04-13"], ["7", "Jacob Gonzalez", "SS", "L", "R", "6' 2\"", "205", "2002-05-30", "2026-05-31"], ["28", "Jake Mangum", "CF", "S", "L", "5' 11\"", "191", "1996-03-08", "2025-03-30"], ["17", "Jared Jones", "P", "L", "R", "6' 0\"", "211", "2001-08-06", "2024-03-30"], ["19", "Jared Triolo", "SS", "R", "R", "6' 3\"", "212", "1998-02-08", "2023-06-28"], ["34", "Jhostynxon Garcia", "RF", "R", "R", "6' 0\"", "224", "2002-12-11", "2025-08-22"], ["64", "Khristian Curtis", "P", "R", "R", "6' 5\"", "215", "2002-05-09", "2026-07-18"], ["6", "Konnor Griffin", "SS", "R", "R", "6' 3\"", "222", "2006-04-24", "2026-04-03"], ["71", "Lake Bachar", "P", "R", "R", "6' 2\"", "219", "1995-06-03", "2024-09-08"], ["18", "Luke Weaver", "P", "R", "R", "6' 2\"", "180", "1993-08-21", "2016-08-13"], ["46", "Mason Montgomery", "P", "L", "L", "6' 2\"", "205", "2000-06-17", "2024-09-05"], ["", "Mitch Jebb", "LF", "L", "R", "5' 11\"", "185", "2002-05-13", ""], ["23", "Mitch Keller", "P", "R", "R", "6' 3\"", "213", "1996-04-04", "2019-05-27"], ["3", "Nick Gonzales", "3B", "R", "R", "5' 8\"", "193", "1999-05-27", "2023-06-23"], ["32", "Nick Yorke", "3B", "R", "R", "5' 11\"", "220", "2002-04-02", "2024-09-16"], ["", "Nolan Hoffman", "P", "R", "R", "6' 4\"", "190", "1997-08-09", "2025-08-18"], ["15", "Oneil Cruz", "CF", "L", "R", "6' 7\"", "248", "1998-10-04", "2021-10-02"], ["30", "Paul Skenes", "P", "R", "R", "6' 6\"", "260", "2002-05-29", "2024-05-11"], ["43", "Rafael Flores Jr.", "C", "R", "R", "6' 3\"", "232", "2000-11-07", "2025-09-17"], ["63", "Ronny Simon", "RF", "S", "R", "5' 8\"", "196", "2000-04-17", "2025-04-21"], ["29", "Ryan O'Hearn", "RF", "L", "L", "6' 2\"", "220", "1993-07-26", "2018-07-31"], ["2", "Spencer Horwitz", "1B", "L", "R", "5' 10\"", "204", "1997-11-14", "2023-06-18"], ["53", "Thomas Harrington", "P", "R", "R", "6' 2\"", "210", "2001-07-12", "2025-04-01"], ["24", "Tim Tawa", "1B", "R", "R", "5' 11\"", "205", "1999-04-07", "2025-04-05"], ["66", "Wilber Dotel", "P", "R", "R", "6' 3\"", "245", "2002-09-25", "2026-04-19"], ["49", "Yohan Ramírez", "P", "R", "R", "6' 3\"", "205", "1995-05-06", "2020-07-24"]];      // [num,name,pos,bats,throws,ht,wt,dob,debut]
@@ -197,7 +198,7 @@ function fillPlayers(){
 // ---------- depth chart
 function depthCard(pos,label,area,list){
   return `<section class="pos a-${area}" style="grid-area:${area}"><h4>${label}<small>${pos}</small></h4><ol>${list.map(n=>{const p=P40[n]||{};
-    return `<li data-id="${esc(n)}"><span class="n">${esc(p.num||"")}</span><span class="nm">${esc(n)}</span><span class="bt">${p.b?esc(p.b+"/"+p.t):""}</span></li>`}).join("")}</ol></section>`;
+    return `<li data-id="${esc(n)}"><span class="n">${esc(p.num||"")}</span><span class="nm">${PL.a(n)}</span><span class="bt">${p.b?esc(p.b+"/"+p.t):""}</span></li>`}).join("")}</ol></section>`;
 }
 function depthView(){
   const by={};DEPTH.forEach(([p,n])=>(by[p]=by[p]||[]).push(n));
@@ -219,12 +220,12 @@ function grouped(list,cols,row){
 function r40View(){
   const list=R40.map(r=>P40[r[1]]);
   const cols=`<th class="n">#</th><th>Name</th><th>Pos</th><th>B/T</th><th>Ht</th><th class="n">Wt</th><th class="n">Age</th><th>Born</th><th>MLB debut</th>`;
-  return grouped(list,cols,p=>`<tr data-id="${esc(p.name)}"><td class="n">${esc(p.num||"—")}</td><td class="nm">${esc(p.name)}</td><td>${esc(p.pos)}</td><td>${esc(p.b+"/"+p.t)}</td><td>${esc(p.ht)}</td><td class="n">${esc(p.wt)}</td><td class="n">${age(p.dob)}</td><td class="dim">${fdate(p.dob)}</td><td class="dim">${p.debut?fdate(p.debut):"Not yet"}</td></tr>`);
+  return grouped(list,cols,p=>`<tr data-id="${esc(p.name)}"><td class="n">${esc(p.num||"—")}</td><td class="nm">${PL.a(p.name)}</td><td>${esc(p.pos)}</td><td>${esc(p.b+"/"+p.t)}</td><td>${esc(p.ht)}</td><td class="n">${esc(p.wt)}</td><td class="n">${age(p.dob)}</td><td class="dim">${fdate(p.dob)}</td><td class="dim">${p.debut?fdate(p.debut):"Not yet"}</td></tr>`);
 }
 function activeView(){
   const list=ACT.map(r=>({num:r[0],name:r[1],pos:r[2],b:r[3],t:r[4]}));
   const cols=`<th class="n">#</th><th>Name</th><th>Pos</th><th>B/T</th><th class="n">Age</th>`;
-  return grouped(list,cols,p=>{const q=P40[p.name];return `<tr data-id="${esc(p.name)}"><td class="n">${esc(p.num||"—")}</td><td class="nm">${esc(p.name)}${q?"":`<span class="gone">No longer on 40-man</span>`}</td><td>${esc(p.pos)}</td><td>${esc(p.b+"/"+p.t)}</td><td class="n">${q?age(q.dob):""}</td></tr>`});
+  return grouped(list,cols,p=>{const q=P40[p.name];return `<tr data-id="${esc(p.name)}"><td class="n">${esc(p.num||"—")}</td><td class="nm">${PL.a(p.name)}${q?"":`<span class="gone">No longer on 40-man</span>`}</td><td>${esc(p.pos)}</td><td>${esc(p.b+"/"+p.t)}</td><td class="n">${q?age(q.dob):""}</td></tr>`});
 }
 function txList(anyPlayer){
   const f=TXF.find(x=>x.id===st.txf);

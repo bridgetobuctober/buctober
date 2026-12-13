@@ -192,6 +192,7 @@ tbody tr.sel td .pos,tbody tr.sel td .nt,tbody tr.sel td .dc{color:#000}
   <video id="pVideo" controls playsinline preload="none"></video>
 </dialog>
 
+<script src="player-link.js"></script>
 <script>
 {
 const API="https://statsapi.mlb.com";
@@ -250,7 +251,7 @@ function renderHead(){
   // decisions with the pitcher's line note, e.g. (W, 8-9)
   const box=l.boxscore.teams,dec=l.decisions||{};
   const note=p=>{if(!p)return"";for(const s of["away","home"]){const x=box[s].players["ID"+p.id];if(x&&x.stats.pitching&&x.stats.pitching.note)return x.stats.pitching.note.replace(/^\(|\)$/g,"").replace(/^[A-Z]+,\s*/,"")}return""};
-  const row=(k,p)=>p?`<dt>${k}</dt><dd>${esc(p.fullName)} <span class="ct">(${esc(note(p))})</span></dd>`:"";
+  const row=(k,p)=>p?`<dt>${k}</dt><dd>${PL.a(p.fullName,p.id)} <span class="ct">(${esc(note(p))})</span></dd>`:"";
   const decs=dec.winner?`<dl class="dec">${row("W",dec.winner)}${row("L",dec.loser)}${row("SV",dec.save)}</dl>`:"";
   const rf=final?"":`<button class="rf" id="refresh">Refresh</button>`;
   document.getElementById("head").innerHTML=line+decs+rf;
@@ -267,7 +268,7 @@ function battingTable(side){
     const s=p.stats.batting||{},ss=p.seasonStats.batting||{};
     const sub=+p.battingOrder%100!==0;
     const pos=(p.allPositions||[p.position]).map(x=>x.abbreviation).join("-");
-    return `<tr data-id="p${p.person.id}"><td class="${sub?"sub":""}">${s.note?`<span class="nt">${esc(s.note)}</span>`:""}${esc(p.person.fullName)}<span class="pos">${esc(pos)}</span></td>
+    return `<tr data-id="p${p.person.id}"><td class="${sub?"sub":""}">${s.note?`<span class="nt">${esc(s.note)}</span>`:""}${PL.a(p.person.fullName,p.person.id)}<span class="pos">${esc(pos)}</span></td>
       <td class="n">${s.atBats??0}</td><td class="n">${s.runs??0}</td><td class="n">${s.hits??0}</td><td class="n">${s.rbi??0}</td><td class="n">${s.homeRuns??0}</td><td class="n">${s.baseOnBalls??0}</td><td class="n">${s.strikeOuts??0}</td><td class="n">${s.leftOnBase??0}</td><td class="n">${AVG(ss.avg)}</td><td class="n">${AVG(ss.ops)}</td></tr>`;
   }).join("");
   const t=T.teamStats.batting;
@@ -278,7 +279,7 @@ function pitchingTable(side){
   const T=st.feed.liveData.boxscore.teams[side];
   const rows=T.pitchers.map(id=>T.players["ID"+id]).filter(Boolean).map(p=>{
     const s=p.stats.pitching||{},ss=p.seasonStats.pitching||{};
-    return `<tr data-id="p${p.person.id}"><td>${esc(p.person.fullName)}${s.note?`<span class="dc">${esc(s.note)}</span>`:""}</td>
+    return `<tr data-id="p${p.person.id}"><td>${PL.a(p.person.fullName,p.person.id)}${s.note?`<span class="dc">${esc(s.note)}</span>`:""}</td>
       <td class="n">${s.inningsPitched??"0.0"}</td><td class="n">${s.hits??0}</td><td class="n">${s.runs??0}</td><td class="n">${s.earnedRuns??0}</td><td class="n">${s.baseOnBalls??0}</td><td class="n">${s.strikeOuts??0}</td><td class="n">${s.homeRuns??0}</td><td class="n">${s.numberOfPitches??0}-${s.strikes??0}</td><td class="n">${AVG(ss.era)}</td></tr>`;
   }).join("");
   const t=T.teamStats.pitching;

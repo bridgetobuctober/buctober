@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pirates Player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* One player, opened by clicking a name on any page: player.html?id=668804 or ?name=Bryan%20Reynolds.
+   Live from the MLB Stats API and Baseball Savant's percentile file; contract fields come from
+   player-contracts.js, which is filled in by hand. */
+:root{color-scheme:dark;--bg:#333333;--ink:#DDDDDD;--gold:#997E3B;--red:#AB1E2E;--line:#454545;--row:#383838;--dim:#9a9a9a;--bar:#2b2b2b;--card:#2e2e2e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Barlow",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+a{color:var(--gold)}
+.top{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:2px solid var(--gold)}
+.topin{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px max(2vw,16px)}
+.menu-btn,.back{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;display:grid;place-items:center;cursor:pointer;flex:none}
+.menu-btn:hover,.menu-btn:focus-visible,.back:hover,.back:focus-visible{border-color:var(--gold);outline:none}
+.menu-btn span{display:block;width:18px;height:2px;background:var(--ink);box-shadow:0 -6px var(--ink),0 6px var(--ink)}
+.back svg{width:20px;height:20px;stroke:var(--ink);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+h1{font:700 clamp(26px,3.4vw,36px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 0 4px;letter-spacing:-.01em}
+h1 b{color:var(--gold)}
+.asof{margin-left:auto;color:var(--dim);font-size:14px;text-align:right;line-height:1.3}
+.asof strong{white-space:nowrap;color:var(--ink);font:600 18px "Barlow Semi Condensed",sans-serif}
+.logo{height:56px;width:auto;flex:none;margin:-4px 0 -4px 8px}
+main{max-width:1400px;margin:0 auto;padding:22px max(2vw,16px) 40px}
+/* name block */
+.hero{margin:0 0 26px}
+.hero h2{font:700 clamp(40px,6vw,64px)/1 "Barlow Condensed",sans-serif;margin:0;letter-spacing:0;text-transform:uppercase}
+.hero h2 .num{color:var(--gold);margin-left:.25em}
+.hero p{margin:6px 0 0;font:600 20px "Barlow Semi Condensed",sans-serif;color:var(--dim)}
+/* sections */
+section.s{margin:0 0 30px}
+section.s>h3{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px;padding-bottom:6px;border-bottom:2px solid var(--gold);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+section.s>h3 small{font:400 14px "Barlow",sans-serif;color:var(--dim)}
+.grid2{display:grid;gap:0 40px}
+@media(min-width:1000px){.grid2{grid-template-columns:1fr 1fr}}
+.prof{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 18px;margin:0}
+.prof dt{color:var(--gold);font-weight:600;padding:7px 0;border-bottom:1px solid var(--line)}
+.prof dd{margin:0;padding:7px 0;border-bottom:1px solid var(--line)}
+.prof .dim,.dim{color:var(--dim)}
+/* headline numbers */
+.tiles{display:flex;flex-wrap:wrap;gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 18px 12px;min-width:100px}
+.tile b{display:block;font:700 34px/1.1 "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.tile span{color:var(--gold);font:600 14px "Barlow Semi Condensed",sans-serif;letter-spacing:.04em}
+/* tables */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.scroll+.scroll{margin-top:12px}
+table{border-collapse:separate;border-spacing:0;width:100%;font:15px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{background:var(--bar);font-weight:600;border-bottom:2px solid var(--gold)}
+th.l,td.l{text-align:left}
+tbody tr:last-child td{border-bottom:0}
+.hl tbody tr{cursor:pointer;user-select:none}
+.hl tbody tr td{background:var(--bg)}
+.hl tbody tr:nth-child(even) td{background:var(--row)}
+.hl tbody tr:hover td{background:#3e3e3e}
+.hl th:first-child,.hl td:first-child{position:sticky;left:0;z-index:1}
+.hl th:first-child{z-index:2}
+.hl tbody tr.part td{color:var(--dim)}
+.hl tbody tr.tot td{font-weight:700}
+.hl tfoot td{background:var(--bar);font-weight:700;border-bottom:0;border-top:2px solid var(--line)}
+tbody tr.sel td{background:var(--gold)!important;color:#000!important}
+/* statcast percentiles */
+.pct{display:grid;gap:22px}
+@media(min-width:1000px){.pct{grid-template-columns:3fr 2fr}}
+.pct .side{display:grid;gap:22px;align-content:start}
+.pct h4{font:600 13px "Barlow",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:0 0 6px}
+.pr{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:12px;min-height:34px}
+.pr .lab{font:600 15px "Barlow Semi Condensed",sans-serif;text-align:right}
+.trk{position:relative;height:30px}
+.trk::before{content:"";position:absolute;left:14px;right:14px;top:50%;height:4px;margin-top:-2px;background:var(--line);border-radius:2px}
+.trk .mid{position:absolute;left:50%;top:6px;bottom:6px;width:1px;background:#5a5a5a}
+.trk .fill{position:absolute;left:14px;top:50%;height:6px;margin-top:-3px;border-radius:3px}
+.trk .dot{position:absolute;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;display:grid;place-items:center;font:700 14px "Barlow Semi Condensed",sans-serif;color:#111;box-shadow:0 0 0 2px var(--bg)}
+.scale{display:flex;justify-content:space-between;margin:2px 0 0 162px;color:var(--dim);font-size:13px}
+/* top 10 */
+.t10{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.t10 div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;align-items:baseline;gap:12px}
+.t10 .rk{font:700 28px/1 "Barlow Semi Condensed",sans-serif;color:var(--gold);min-width:58px}
+.t10 .what{font-weight:600}
+.t10 .v{color:var(--dim);font-variant-numeric:tabular-nums}
+/* transactions */
+.tx td:last-child{white-space:normal;min-width:260px}
+.tx tbody tr.more{display:none}
+.tx.all tbody tr.more{display:table-row}
+.morebtn{margin-top:10px;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font:600 15px "Barlow Semi Condensed",sans-serif}
+.morebtn:hover,.morebtn:focus-visible{border-color:var(--gold);outline:none}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none;font:600 16px "Barlow Semi Condensed",sans-serif}
+.links a:hover,.links a:focus-visible{border-color:var(--gold);outline:none}
+.links a::after{content:"↗";color:var(--gold);margin-left:8px}
+.none{color:var(--dim);margin:0}
+.empty{padding:40px 16px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:10px}
+.empty button{margin-top:12px;min-height:40px;padding:0 16px;border:1px solid var(--gold);border-radius:8px;background:transparent;cursor:pointer}
+.empty ul{list-style:none;padding:0;margin:12px 0 0}
+.note{color:var(--dim);font-size:13px;margin-top:8px;line-height:1.5}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--bar);border-right:2px solid var(--gold);transform:translateX(-102%);transition:transform .22s ease;z-index:31;padding:18px 0}
+.open .scrim{opacity:1;pointer-events:auto}
+.open .drawer{transform:none}
+.drawer h3{font:700 22px "Barlow Condensed",sans-serif;margin:0 20px 12px;color:var(--gold)}
+.drawer a{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 20px;color:var(--ink);text-decoration:none;border-left:3px solid transparent}
+.drawer a:hover,.drawer a:focus-visible{background:#353535;outline:none}
+.drawer a.soon{color:var(--dim)}
+.drawer a.soon em{font-style:normal;font-size:13px}
+.drawer hr{border:0;border-top:1px solid var(--line);margin:8px 20px}
+@media(max-width:600px){.asof{display:none}.logo{margin-left:auto;height:44px}table{font-size:14px}th,td{padding:6px 7px}.pr{grid-template-columns:110px minmax(0,1fr)}.scale{margin-left:122px}.prof{grid-template-columns:minmax(0,1fr)}.prof dt{border-bottom:0;padding-bottom:0}}
+@media(prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <button class="back" id="backBtn" aria-label="Back" title="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><span></span></button>
+    <h1><b>Pirates</b> Player</h1>
+    <div class="asof"><strong id="stat"></strong><br><span id="where"></span></div>
+    <img class="logo" src="Images/small%20logo.png" alt="Bridge to Buctober logo">
+  </div>
+</header>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" aria-label="Views">
+  <h3>Pirates Stats</h3>
+  <a href="hitting.html">Hitting stats</a>
+  <a href="pitching.html">Pitching stats</a>
+  <a href="hitting-splits.html">Hitting splits</a>
+  <a href="pitching-splits.html">Pitching splits</a>
+  <hr>
+  <a href="roster.html">Roster</a>
+  <a href="schedule.html">Schedule</a>
+  <a href="standings.html">Standings</a>
+  <a href="prospects.html">Top 30 Prospects</a>
+  <hr>
+  <a href="#" class="soon">About <em>Soon</em></a>
+</nav>
+
+<main id="view"><div class="empty">Loading the player…</div></main>
+
+<script src="player-contracts.js"></script>
+<script src="earned-wl.js"></script>
+<script>
+{
+const API="https://statsapi.mlb.com/api/v1";
+const SAVANT="https://baseballsavant.mlb.com/leaderboard/percentile-rankings";
+const PIT=134;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const view=document.getElementById("view");
+async function getJSON(url){const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+const soft=p=>p.catch(()=>null); // a section that fails to load just shows nothing
+
+// ---------- dates (Eastern time, like the rest of the app)
+const todayISO=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date());
+const D=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d))};
+const iso=d=>d.toISOString().slice(0,10);
+const fLong=new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"long",day:"numeric",year:"numeric"});
+const fShort=new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"short",day:"numeric"});
+const long=s=>s?fLong.format(D(s.slice(0,10))):"";
+const short=s=>fShort.format(D(s));
+function ageText(born){
+  const b=D(born),t=D(todayISO);
+  let y=t.getUTCFullYear()-b.getUTCFullYear();
+  let last=new Date(Date.UTC(b.getUTCFullYear()+y,b.getUTCMonth(),b.getUTCDate()));
+  if(last>t){y--;last=new Date(Date.UTC(b.getUTCFullYear()+y,b.getUTCMonth(),b.getUTCDate()))}
+  return `${y}y ${Math.round((t-last)/864e5)}d`;
+}
+
+// ---------- which player: ?id=… or ?name=… (names are matched ignoring accents; Pirates first)
+const fold=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+async function findId(){
+  const q=new URLSearchParams(location.search);
+  if(/^\d+$/.test(q.get("id")||""))return q.get("id");
+  const name=(q.get("name")||"").trim();
+  if(!name)throw new Error("No player was picked.");
+  const r=await getJSON(`${API}/people/search?names=${encodeURIComponent(name)}&sportIds=1,11,12,13,14,16&hydrate=currentTeam`);
+  let list=r.people||[];
+  const exact=list.filter(p=>fold(p.fullName)===fold(name));
+  if(exact.length)list=exact;
+  if(!list.length)throw new Error(`No player named ${name} was found.`);
+  const score=p=>{const t=p.currentTeam||{};return (t.id===PIT||t.parentOrgId===PIT?4:0)+(p.active?2:0)};
+  list.sort((a,b)=>score(b)-score(a));
+  return list[0].id;
+}
+
+// ---------- the current season: this year once its regular season has started, otherwise last year
+async function seasonInfo(){
+  const y=+todayISO.slice(0,4);
+  let s=(await getJSON(`${API}/seasons/${y}?sportId=1`)).seasons[0];
+  if(!s||todayISO<s.regularSeasonStartDate)s=(await getJSON(`${API}/seasons/${y-1}?sportId=1`)).seasons[0];
+  return{year:+s.seasonId,end:s.regularSeasonEndDate};
+}
+
+// ---------- number helpers
+const r3=v=>{if(!isFinite(v))return"—";const s=v.toFixed(3);return s.startsWith("0")?s.slice(1):s};
+const r2=v=>isFinite(v)?v.toFixed(2):"—";
+const r1=v=>isFinite(v)?v.toFixed(1):"—";
+const pct=v=>isFinite(v)?(v*100).toFixed(1)+"%":"—";
+const outs=ip=>{const[a,b]=String(ip||"0").split(".");return(+a||0)*3+(+b||0)};
+const ipStr=o=>`${Math.floor(o/3)}.${o%3}`;
+const POS={P:"Pitcher",SP:"Starting Pitcher",RP:"Relief Pitcher",C:"Catcher","1B":"First Base","2B":"Second Base","3B":"Third Base",SS:"Shortstop",LF:"Left Field",CF:"Center Field",RF:"Right Field",OF:"Outfield",DH:"Designated Hitter",TWP:"Two-Way Player",IF:"Infield",UT:"Utility"};
+const HAND={L:"Left",R:"Right",S:"Switch"};
+
+// sums counting stats over game-log games, then works out the rates
+const HCOUNT=["gamesPlayed","plateAppearances","atBats","runs","hits","doubles","triples","homeRuns","rbi","baseOnBalls","strikeOuts","stolenBases","caughtStealing","hitByPitch","sacFlies"];
+const PCOUNT=["gamesPlayed","gamesStarted","wins","losses","saves","holds","hits","runs","earnedRuns","homeRuns","baseOnBalls","strikeOuts","hitByPitch","battersFaced","inheritedRunners","inheritedRunnersScored"];
+function sum(games,pitch){
+  const t={outs:0};(pitch?PCOUNT:HCOUNT).forEach(k=>t[k]=0);
+  games.forEach(g=>{const s=g.stat;Object.keys(t).forEach(k=>{if(k!=="outs")t[k]+=+s[k]||0});if(pitch)t.outs+=outs(s.inningsPitched)});
+  return t;
+}
+function hRates(s){
+  const tb=s.hits+s.doubles+2*s.triples+3*s.homeRuns;
+  return{avg:s.hits/s.atBats,obp:(s.hits+s.baseOnBalls+s.hitByPitch)/(s.atBats+s.baseOnBalls+s.hitByPitch+s.sacFlies),slg:tb/s.atBats};
+}
+
+// ---------- table builder (cols: [label, value fn, left-aligned?])
+function tbl(cols,rows,foot){
+  const th=cols.map(c=>`<th class="${c[2]?"l":""}">${c[0]}</th>`).join("");
+  const tr=r=>`<tr data-id="${esc(r.key)}" class="${r.cls||""}">`+cols.map(c=>`<td class="${c[2]?"l":""}">${c[1](r)}</td>`).join("")+"</tr>";
+  return `<div class="scroll"><table class="hl"><thead><tr>${th}</tr></thead><tbody>${rows.map(tr).join("")}</tbody>${foot?`<tfoot>${tr(foot).replace(/^<tr[^>]*>/,"<tr>")}</tfoot>`:""}</table></div>`;
+}
+const v=k=>r=>r.s[k]??"—";
+const HSTD=[["G",v("gamesPlayed")],["PA",v("plateAppearances")],["AB",v("atBats")],["R",v("runs")],["H",v("hits")],["2B",v("doubles")],["3B",v("triples")],["HR",v("homeRuns")],["RBI",v("rbi")],["BB",v("baseOnBalls")],["SO",v("strikeOuts")],["SB",v("stolenBases")],["CS",v("caughtStealing")],["AVG",v("avg")],["OBP",v("obp")],["SLG",v("slg")],["OPS",v("ops")]];
+const PSTD=[["W",v("wins")],["L",v("losses")],["ERA",v("era")],["G",v("gamesPlayed")],["GS",v("gamesStarted")],["SV",v("saves")],["HLD",v("holds")],["IP",v("inningsPitched")],["H",v("hits")],["R",v("runs")],["ER",v("earnedRuns")],["HR",v("homeRuns")],["BB",v("baseOnBalls")],["SO",v("strikeOuts")],["WHIP",v("whip")]];
+// Earned W-L columns (starts only; filled in once each start is checked, see loadEWL). A row's key is
+// "season|team" (a traded season's total row and the career row use "season|" and "car").
+const ewCell=i=>r=>+((r.s||{}).gamesStarted)>0?`<span class="ewl" data-k="${esc(r.ek)}" data-i="${i}">…</span>`:"—";
+const PSTDE=[PSTD[0],PSTD[1],["EW",ewCell(0)],["EL",ewCell(1)],...PSTD.slice(2)];
+// relievers: inherited runners (on base when he came in), how many scored, and IRS ÷ IR (lower is better)
+const IR=[["IR",v("inheritedRunners")],["IRS",v("inheritedRunnersScored")]];
+const IRP=[...IR,["IRS%",r=>+r.s.inheritedRunners?pct(r.s.inheritedRunnersScored/r.s.inheritedRunners):"—"]];
+const pcols=d=>d.rp?[...PSTDE,...IRP]:PSTDE;
+
+// ---------- sections
+function profile(p,c){
+  const born=p.birthDate?`${long(p.birthDate)} <span class="dim">(Age: ${ageText(p.birthDate)})</span>${p.birthCity?` in ${esc(p.birthCity)}${p.birthStateProvince?", "+esc(p.birthStateProvince):""}${p.birthCountry&&p.birthCountry!=="USA"?", "+esc(p.birthCountry):""}`:""}`:"Unknown";
+  const unk=x=>x?esc(x):`<span class="dim">Unknown</span>`;
+  const rows=[
+    ["Bats/Throws",`${HAND[p.batSide?.code]||"?"} / ${HAND[p.pitchHand?.code]||"?"}`],
+    ["Height/Weight",`${esc(p.height||"?")}, ${esc(p.weight||"?")} lb`],
+    ["Born",born],
+    ["Acquired",acquired(p)],
+    ["Drafted/Signed",drafted(p)],
+    ["Debut",p.mlbDebutDate?long(p.mlbDebutDate):"Not yet"],
+    ["Contract Status",unk(c.contract)],
+    ["Service Time",unk(c.serviceTime)],
+    ["MiLB Options",unk(c.options)],
+    ["FA Year",unk(c.faYear)],
+    ["Nicknames",p.nickName?esc(p.nickName):`<span class="dim">None listed</span>`]
+  ];
+  return `<section class="s"><h3>Profile</h3><dl class="prof">${rows.map(([k,x])=>`<dt>${k}</dt><dd>${x}</dd>`).join("")}</dl></section>`;
+}
+// the latest move that brought him to his current organization
+const ACQ={TR:"Trade",SFA:"Free agency",CLW:"Waiver claim",R5:"Rule 5 draft",PUR:"Purchase",SGN:"Signed"};
+function org(p){const t=p.currentTeam||{};return t.parentOrgId||t.id}
+function acquired(p){
+  const o=org(p);if(!o)return `<span class="dim">Unknown</span>`;
+  const tx=(p.transactions||[]).filter(t=>(t.toTeam||{}).id===o&&ACQ[t.typeCode]).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const t=tx[tx.length-1];
+  if(!t)return `<span class="dim">Unknown</span>`;
+  let what=ACQ[t.typeCode];
+  const dr=(p.drafts||[]).find(d=>d.team&&d.team.id===o);
+  if(t.typeCode==="SGN"&&dr)what="Drafted";
+  if(t.typeCode==="SFA"&&isIntl(p,t))what="International signing";
+  const from=t.typeCode==="TR"&&t.fromTeam?` from the ${esc(t.fromTeam.name)}`:t.typeCode==="CLW"&&t.fromTeam?` from the ${esc(t.fromTeam.name)}`:"";
+  return `<span title="${esc(t.description)}">${what}${from} <span class="dim">· ${esc(long(t.date))}</span></span>`;
+}
+// an amateur signing: never drafted, and this is his first transaction anywhere
+function isIntl(p,t){
+  if((p.drafts||[]).length)return false;
+  const first=(p.transactions||[]).map(x=>x.date).sort()[0];
+  return first===t.date;
+}
+const ROUND=r=>({"CB-A":"Competitive Balance Round A","CB-B":"Competitive Balance Round B","1C":"Round 1 (supplemental)"}[r]||(/^\d+$/.test(r)?"Round "+r:r));
+function drafted(p){
+  const ds=(p.drafts||[]).slice().sort((a,b)=>String(b.year).localeCompare(String(a.year)));
+  if(ds.length){
+    const d=ds[0];
+    const sch=d.school&&d.school.name?` · ${esc(d.school.name)}`:"";
+    const earlier=ds.slice(1).map(x=>`${x.year} by the ${x.team?.name||"?"} (${ROUND(x.pickRound)}, did not sign)`).join("; ");
+    return `<span${earlier?` title="Also drafted: ${esc(earlier)}"`:""}>${esc(d.year)}, ${esc(ROUND(d.pickRound))}, #${esc(d.pickNumber)} overall <span class="dim">· ${esc(d.team?.name||"")}${sch}</span></span>`;
+  }
+  const first=(p.transactions||[]).filter(t=>t.typeCode==="SFA").sort((a,b)=>String(a.date).localeCompare(String(b.date)))[0];
+  if(first&&isIntl(p,first))return `International free agent, ${esc(long(first.date))} <span class="dim">· ${esc(first.toTeam?.name||"")}</span>`;
+  if(first)return `Signed as a free agent, ${esc(long(first.date))} <span class="dim">· ${esc(first.toTeam?.name||"")}</span>`;
+  return `<span class="dim">Unknown</span>`;
+}
+
+function headline(d){
+  const s=d.season,sm=d.saber||{};
+  if(!s)return sec(`${d.year} Stats`,`<p class="none">No MLB games in ${d.year}.</p>`);
+  const t=(k,x)=>`<div class="tile"><b>${x}</b><span>${k}</span></div>`;
+  const tiles=d.pitch
+    ?[t("W-L",`${s.wins}-${s.losses}`),+s.gamesStarted>0?t("Earned W-L",`<span class="ewl" data-k="${d.year}|" data-i="wl">…</span>`):"",t("ERA",s.era),t("IP",s.inningsPitched),t("SO",s.strikeOuts),t("WHIP",s.whip),+s.saves?t("SV",s.saves):"",t("FIP",r2(sm.fip)),t("WAR",r1(sm.war))]
+    :[t("AVG",s.avg),t("OBP",s.obp),t("SLG",s.slg),t("HR",s.homeRuns),t("RBI",s.rbi),t("SB",s.stolenBases),t("wRC+",isFinite(sm.wRcPlus)?Math.round(sm.wRcPlus):"—"),t("WAR",r1(sm.war))];
+  return sec(`${d.year} Stats`,`<div class="tiles">${tiles.join("")}</div>`);
+}
+function sec(title,body,sub){return `<section class="s"><h3>${title}${sub?`<small>${sub}</small>`:""}</h3>${body}</section>`}
+
+function recent(d){
+  const games=d.log;
+  const span=g=>g.length?`${short(g[0].date)} – ${short(g[g.length-1].date)}, ${g[0].date.slice(0,4)}`:"";
+  // last 7 days ends today, or on the last day of the regular season once it's over
+  const end=todayISO<d.end?todayISO:d.end;
+  const start=iso(new Date(D(end)-6*864e5));
+  const wk=games.filter(g=>g.date>=start&&g.date<=end);
+  const ten=games.slice(-10);
+  const days=`${short(start)} – ${short(end)}`;
+  let a,b;
+  if(d.pitch){
+    const cols=[["G",r=>r.s.gamesPlayed],["IP",r=>ipStr(r.s.outs)],["H",v("hits")],["R",v("runs")],["ER",v("earnedRuns")],["HR",v("homeRuns")],["BB",v("baseOnBalls")],["SO",v("strikeOuts")],["ERA",r=>r.s.outs?r2(r.s.earnedRuns*27/r.s.outs):"—"],["WHIP",r=>r.s.outs?r2((r.s.hits+r.s.baseOnBalls)*3/r.s.outs):"—"],...(d.rp?IR:[])];
+    a=wk.length?tbl(cols,[{key:"wk",s:sum(wk,true)}]):`<p class="none">No appearances in these 7 days.</p>`;
+    b=ten.length?tbl(cols,[{key:"ten",s:sum(ten,true)}]):`<p class="none">No appearances in ${d.year}.</p>`;
+    return sec("Last 7 Days",a,days)+sec(`Last ${Math.min(10,ten.length)||10} Appearances`,b,span(ten));
+  }
+  const base=[["AB",v("atBats")],["R",v("runs")],["H",v("hits")],["2B",v("doubles")],["3B",v("triples")],["HR",v("homeRuns")],["BB",v("baseOnBalls")],["SO",v("strikeOuts")],["SB",v("stolenBases")]];
+  const rates=[["AVG",r=>r3(hRates(r.s).avg)],["OBP",r=>r3(hRates(r.s).obp)],["SLG",r=>r3(hRates(r.s).slg)]];
+  a=wk.length?tbl([["G",v("gamesPlayed")],...base,...rates],[{key:"wk",s:sum(wk)}]):`<p class="none">No games in these 7 days.</p>`;
+  b=ten.length?tbl([["G",v("gamesPlayed")],...base],[{key:"ten",s:sum(ten)}]):`<p class="none">No games in ${d.year}.</p>`;
+  return sec("Last 7 Days",a,days)+sec(`Last ${Math.min(10,ten.length)||10} Games`,b,span(ten));
+}
+
+// year-by-year rows: a traded season shows its total (bold), then each team (dim)
+function seasonRows(splits){
+  const by=new Map();
+  splits.forEach(x=>{(by.get(x.season)||by.set(x.season,[]).get(x.season)).push(x)});
+  const out=[];
+  by.forEach((list,yr)=>{
+    const tot=list.find(x=>!x.team),teams=list.filter(x=>x.team);
+    if(tot&&teams.length>1){
+      out.push({key:yr+"t",yr,team:`${teams.length} teams`,s:tot.stat,cls:"tot",ek:yr+"|"});
+      teams.forEach((x,i)=>out.push({key:yr+"-"+i,yr,team:x.team.name,s:x.stat,cls:"part",lvl:x.sport?.abbreviation,ek:yr+"|"+x.team.name}));
+    }else{const x=teams[0]||tot;out.push({key:yr,yr,team:x.team?x.team.name:"",s:x.stat,lvl:x.sport?.abbreviation,ek:yr+"|"})}
+  });
+  return out;
+}
+function current(d){
+  const rows=seasonRows(d.yby.filter(x=>+x.season===d.year));
+  if(!rows.length)return sec(`${d.year} Full Season`,`<p class="none">No MLB games in ${d.year}.</p>`);
+  const std=tbl([["Team",r=>esc(r.team),true],...(d.pitch?pcols(d):HSTD)],rows);
+  const s=d.season||{},sm=d.saber||{},adv=d.adv||{};
+  let advCols;
+  if(d.pitch){
+    const bf=+s.battersFaced||0,o=outs(s.inningsPitched);
+    advCols=[["BF",()=>bf],["K%",()=>pct(s.strikeOuts/bf)],["BB%",()=>pct(s.baseOnBalls/bf)],["K/9",()=>r2(s.strikeOuts*27/o)],["BB/9",()=>r2(s.baseOnBalls*27/o)],["HR/9",()=>r2(s.homeRuns*27/o)],["FIP",()=>r2(sm.fip)],["xFIP",()=>r2(sm.xfip)],["ERA-",()=>isFinite(sm.eraMinus)?Math.round(sm.eraMinus):"—"],["WAR",()=>r1(sm.war)]];
+  }else{
+    const pa=+s.plateAppearances||0;
+    advCols=[["PA",()=>pa],["BB%",()=>pct(s.baseOnBalls/pa)],["K%",()=>pct(s.strikeOuts/pa)],["ISO",()=>adv.iso??"—"],["BABIP",()=>s.babip??"—"],["wOBA",()=>r3(sm.woba)],["wRC+",()=>isFinite(sm.wRcPlus)?Math.round(sm.wRcPlus):"—"],["WAR",()=>r1(sm.war)]];
+  }
+  const advT=tbl([["",()=>"Season",true],...advCols],[{key:"adv",s:{}}]);
+  return sec(`${d.year} Full Season`,std+advT,d.pitch?"Regular season · WAR is MLB's own figure (FanGraphs method), not Baseball-Reference's bWAR":"Regular season · WAR and wRC+ are MLB's own figures (FanGraphs method), not Baseball-Reference's bWAR or OPS+");
+}
+function career(d){
+  if(d.yby.length){
+    const rows=seasonRows(d.yby);
+    // per-season WAR and wRC+ (FIP for pitchers): a team row uses that team's figure, a season/total row the season's
+    const sm=d.sabYears||[],by={};
+    sm.forEach(x=>{const k=x.season+"|"+(x.team?x.team.name:"");if(!by[k])by[k]=x.stat});
+    rows.forEach(r=>{r.sm=(r.cls==="tot"?null:by[r.yr+"|"+r.team])||by[r.yr+"|"]||{}});
+    // career: WAR adds up; wRC+ is weighted by PA and FIP by innings, over full seasons
+    const full=rows.filter(r=>r.cls!=="part");
+    const wsum=(f,w)=>{let a=0,b=0;full.forEach(r=>{const x=f(r),y=w(r);if(isFinite(x)&&y){a+=x*y;b+=y}});return b?a/b:NaN};
+    const car={war:full.reduce((a,r)=>a+(isFinite(r.sm.war)?r.sm.war:0),0),
+      wRcPlus:wsum(r=>r.sm.wRcPlus,r=>+r.s.plateAppearances||0),fip:wsum(r=>r.sm.fip,r=>outs(r.s.inningsPitched))};
+    const extra=d.pitch?[["FIP",r=>r2(r.sm.fip)],["WAR",r=>r1(r.sm.war)]]:[["wRC+",r=>isFinite(r.sm.wRcPlus)?Math.round(r.sm.wRcPlus):"—"],["WAR",r=>r1(r.sm.war)]];
+    const cols=[["Year",r=>r.cls==="part"?"":esc(r.yr),true],["Team",r=>esc(r.team),true],...(d.pitch?pcols(d):HSTD),...extra];
+    return sec("Career Stats",tbl(cols,rows,d.career?{key:"car",yr:"Career",team:"",s:d.career,sm:sm.length?car:{},cls:"",ek:"car"}:null),"MLB regular season · WAR, wRC+ and FIP are MLB's own figures");
+  }
+  if(d.milb&&d.milb.length){
+    const rows=seasonRows(d.milb.filter(x=>x.team||true));
+    const cols=[["Year",r=>r.cls==="part"?"":esc(r.yr),true],["Team",r=>esc(r.team),true],["Lvl",r=>esc(r.lvl||""),true],...(d.pitch?PSTD:HSTD)];
+    return sec("Career Stats",tbl(cols,rows),"Minor leagues (no MLB games yet)");
+  }
+  return sec("Career Stats",`<p class="none">No MLB games yet.</p>`);
+}
+
+// Statcast percentile rankings (Baseball Savant). Red = better than average, blue = worse, grey = the 50th (like Savant).
+const SC_BAT=[["Batting",[["xwoba","xwOBA"],["xba","xBA"],["xslg","xSLG"],["exit_velocity","Avg Exit Velocity"],["brl_percent","Barrel %"],["hard_hit_percent","Hard-Hit %"],["bat_speed","Bat Speed"],["squared_up_rate","Squared-Up %"],["chase_percent","Chase %"],["whiff_percent","Whiff %"],["k_percent","K %"],["bb_percent","BB %"]]],
+  ["Fielding",[["oaa","Range (OAA)"],["arm_strength","Arm Strength"]]],["Running",[["sprint_speed","Sprint Speed"]]]];
+const SC_PIT=[["Pitching",[["xera","xERA"],["xba","xBA"],["fb_velocity","Fastball Velo"],["exit_velocity","Avg Exit Velocity"],["chase_percent","Chase %"],["whiff_percent","Whiff %"],["k_percent","K %"],["bb_percent","BB %"],["brl_percent","Barrel %"],["hard_hit_percent","Hard-Hit %"]]],
+  ["Spin",[["fb_spin","Fastball Spin"],["curve_spin","Curveball Spin"]]]];
+function mix(a,b,t){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=h(a),B=h(b);return"#"+A.map((x,i)=>Math.round(x+(B[i]-x)*t).toString(16).padStart(2,"0")).join("")}
+function pColor(p){return p>=50?mix("#8a8a8a","#AB1E2E",(p-50)/50):mix("#8a8a8a","#5f8fbf",(50-p)/50)}
+function ink(c){const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);return .2126*r+.7152*g+.0722*b<.45?"#fff":"#111"}
+function statcast(d){
+  const row=d.savant;
+  if(!row)return sec(`${d.year} Percentile Rankings`,`<p class="none">No Statcast percentiles for ${d.year} (Savant ranks qualified MLB players only).</p>`,"Baseball Savant");
+  const groups=(d.pitch?SC_PIT:SC_BAT).map(([g,list])=>{
+    const bars=list.filter(([k])=>row[k]!==""&&row[k]!=null).map(([k,l])=>{
+      const p=Math.max(0,Math.min(100,+row[k])),c=pColor(p);
+      const x=`calc(14px + (100% - 28px) * ${p/100})`;
+      return `<div class="pr" title="${esc(l)}: ${p}th percentile"><span class="lab">${esc(l)}</span><div class="trk"><span class="mid"></span><span class="fill" style="width:calc((100% - 28px) * ${p/100});background:${c}"></span><span class="dot" style="left:${x};background:${c};color:${ink(c)}">${p}</span></div></div>`;
+    }).join("");
+    return bars?`<div><h4>${g}</h4>${bars}<div class="scale"><span>Poor</span><span>Average</span><span>Great</span></div></div>`:"";
+  }).filter(Boolean);
+  return sec(`${d.year} Percentile Rankings`,`<div class="pct">${groups[0]||""}<div class="side">${groups.slice(1).join("")}</div></div><p class="note">Percentile among qualified MLB players; higher is better (so a high K % percentile means few strikeouts for a hitter, many for a pitcher). Data: Baseball Savant.</p>`,"Statcast");
+}
+
+function top10(d){
+  const list=d.leaders;
+  if(!list)return sec(`${d.year} Top 10 Lists`,`<p class="none">Couldn't load the leaderboards.</p>`);
+  if(!list.length)return sec(`${d.year} Top 10 Lists`,`<p class="none">Not in the MLB top 10 in any listed category in ${d.year}.</p>`,"MLB");
+  const ord=n=>n+(["th","st","nd","rd"][(n%100-20)%10]||["th","st","nd","rd"][n%100]||"th");
+  return sec(`${d.year} Top 10 Lists`,`<div class="t10">${list.map(x=>`<div><span class="rk">${x.tie?"T-":""}${ord(x.rank)}</span><span><span class="what">${esc(x.label)}</span><br><span class="v">${esc(x.value)}</span></span></div>`).join("")}</div>`,"Rank in all of MLB");
+}
+
+function salaries(c){
+  const s=c.salaries||[];
+  if(!s.length)return sec("Salaries",`<p class="none">Unknown</p>`);
+  return sec("Salaries",tbl([["Year",r=>esc(r.s.year),true],["Team",r=>esc(r.s.team||""),true],["Salary",r=>esc(r.s.salary)],["Note",r=>esc(r.s.note||""),true]],s.map((x,i)=>({key:"sal"+i,s:x}))));
+}
+
+// Transactions: only moves where he changes teams (trades, signings, claims, releases, DFAs,
+// call-ups, options and promotions). IL moves, number changes, rehab stints, spring-training invites,
+// All-Star games and winter/fall-league assignments are left out.
+const TXL={TR:"Trade",SGN:"Signed",SFA:"Signed as free agent",CLW:"Claimed off waivers",R5:"Rule 5 draft",PUR:"Purchased",REL:"Released",DFA:"Elected free agency",DES:"Designated for assignment",OUT:"Outrighted",SE:"Contract selected",CU:"Recalled",OPT:"Optioned",ASG:"Assigned",OPTCU:"Options & recalls"};
+const LEVEL=new Set(["ASG","OPT","CU","SE","OUT"]); // shown only when he actually lands on a different team
+const SHOW=15;
+function moves(p,winter){
+  const tx=(p.transactions||[]).filter(t=>TXL[t.typeCode]).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(a.id-b.id));
+  let cur=null;const seen=new Set(),out=[];
+  tx.forEach(t=>{
+    const to=t.toTeam&&t.toTeam.id,d=t.description||"";
+    if(LEVEL.has(t.typeCode)){
+      if(/rehab|spring training|all-stars?|alternate training|ext\. spring|instructional/i.test(d+" "+((t.toTeam||{}).name||"")))return;
+      if(winter.has(to)||(to&&to===cur))return;
+      // a February/March "assigned to [MLB club]" is just big-league spring camp (MLB team ids are 108-160)
+      if(t.typeCode==="ASG"&&+t.date.slice(5,7)<=3&&to>=108&&to<=160)return;
+      // the same-day "assigned to [affiliate]" that follows a trade or signing just repeats it
+      const last=out[out.length-1];
+      if(t.typeCode==="ASG"&&last&&last.date===t.date&&!LEVEL.has(last.typeCode)){if(to)cur=to;return}
+    }
+    const k=t.date+"|"+d;if(seen.has(k))return;seen.add(k);
+    if(to)cur=to;
+    out.push(t);
+  });
+  return shuttle(out).reverse();
+}
+// a season of back-and-forth options and recalls with one club becomes a single line
+function shuttle(list){
+  const club=t=>t.typeCode==="OPT"?(t.fromTeam||{}):(t.toTeam||{});   // the MLB side of the move
+  const farm=t=>t.typeCode==="OPT"?(t.toTeam||{}):(t.fromTeam||{});
+  const groups={};
+  list.forEach(t=>{if(t.typeCode==="OPT"||t.typeCode==="CU"){const k=t.date.slice(0,4)+"|"+club(t).id;(groups[k]=groups[k]||[]).push(t)}});
+  const out=[];
+  list.forEach(t=>{
+    const g=(t.typeCode==="OPT"||t.typeCode==="CU")?groups[t.date.slice(0,4)+"|"+club(t).id]:null;
+    if(!g||g.length<2){out.push(t);return}
+    if(t!==g[g.length-1])return;            // the merged line sits where the season's last one was
+    const n=c=>g.filter(x=>x.typeCode===c).length,o=n("OPT"),c=n("CU");
+    const times=(k,w)=>k?`${w} ${k===1?"once":k===2?"twice":k+" times"}`:"";
+    const farms=[...new Set(g.map(x=>farm(x).name).filter(Boolean))].join(" / ");
+    out.push({typeCode:"OPTCU",date:t.date,
+      dateText:`${short(g[0].date)} – ${short(t.date)}, ${t.date.slice(0,4)}`,
+      description:`${[times(o,"Optioned"),times(c,"recalled")].filter(Boolean).join(", ").replace(/^r/,"R")} between the ${club(t).name||"?"} and ${farms||"the minors"}.`});
+  });
+  return out;
+}
+function transactions(p,winter){
+  const list=moves(p,winter);
+  if(!list.length)return sec("Transactions",`<p class="none">None listed.</p>`);
+  const clean=d=>String(d||"").replace(/,?\s+and\s{2,}/g," ");
+  const rows=list.map((t,i)=>({key:"tx"+i,cls:i>=SHOW?"more":"",t}));
+  const body=tbl([["Date",r=>esc(r.t.dateText||long(r.t.date)),true],["Move",r=>esc(TXL[r.t.typeCode]),true],["Details",r=>esc(clean(r.t.description)),true]],rows);
+  const more=list.length>SHOW?`<button class="morebtn" id="txMore" aria-expanded="false">Show all ${list.length}</button>`:"";
+  return sec("Transactions",`<div class="tx" id="txBox">${body}${more}</div>`,"Team changes, newest first");
+}
+
+function links(p){
+  const x={};(p.xrefIds||[]).forEach(r=>x[r.xrefType]=r.xrefId);
+  const slug=p.nameSlug||`${fold(p.fullName)}-${p.id}`;
+  const bref=x.lahman||x.bbref;
+  const L=[
+    ["Baseball-Reference",bref?`https://www.baseball-reference.com/players/${bref[0]}/${bref}.shtml`:`https://www.baseball-reference.com/search/search.fcgi?search=${encodeURIComponent(p.fullName)}`],
+    ["MLB.com",`https://www.mlb.com/player/${slug}`],
+    x.fangraphs?["FanGraphs",`https://www.fangraphs.com/players/${slug.replace(/-\d+$/,"")}/${x.fangraphs}/stats`]:null,
+    ["Baseball Savant",`https://baseballsavant.mlb.com/savant-player/${slug}`]
+  ].filter(Boolean);
+  return sec("Links",`<div class="links">${L.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join("")}</div>`);
+}
+
+// ---------- data loading
+// winter and fall league teams (to leave those assignments out of Transactions), kept 30 days
+async function winterTeams(){
+  const key="pghWinterTeams";
+  try{const c=JSON.parse(localStorage.getItem(key)||"null");if(c&&Date.now()-c.t<30*864e5)return new Set(c.ids)}catch(e){}
+  const ids=((await getJSON(`${API}/teams?sportId=17`)).teams||[]).map(t=>t.id);
+  try{localStorage.setItem(key,JSON.stringify({t:Date.now(),ids}))}catch(e){}
+  return new Set(ids);
+}
+const LEAD={
+  hitting:[["homeRuns","Home runs"],["runsBattedIn","RBI"],["runs","Runs"],["hits","Hits"],["doubles","Doubles"],["triples","Triples"],["stolenBases","Stolen bases"],["walks","Walks"],["totalBases","Total bases"],["extraBaseHits","Extra-base hits"],["strikeouts","Strikeouts"]],
+  hittingQ:[["battingAverage","Batting average"],["onBasePercentage","On-base pct."],["sluggingPercentage","Slugging pct."],["onBasePlusSlugging","OPS"]],
+  pitching:[["wins","Wins"],["strikeouts","Strikeouts"],["saves","Saves"],["holds","Holds"],["inningsPitched","Innings pitched"],["gamesStarted","Games started"]],
+  pitchingQ:[["earnedRunAverage","ERA"],["walksAndHitsPerInningPitched","WHIP"],["strikeoutsPer9Inn","Strikeouts per 9"],["strikeoutWalkRatio","Strikeout/walk ratio"]]
+};
+async function leaders(id,year,pitch){
+  const g=pitch?"pitching":"hitting";
+  const get=(list,pool)=>getJSON(`${API}/stats/leaders?leaderCategories=${list.map(x=>x[0]).join(",")}&season=${year}&sportId=1&limit=25&statGroup=${g}&playerPool=${pool}`);
+  const [a,b]=await Promise.all([get(LEAD[g],"all"),get(LEAD[g+"Q"],"qualified")]);
+  const names=Object.fromEntries([...LEAD[g],...LEAD[g+"Q"]]);
+  const out=[];
+  [...a.leagueLeaders,...b.leagueLeaders].forEach(c=>{
+    const me=c.leaders.find(l=>l.person.id===+id);
+    if(!me||me.rank>10)return;
+    const label=names[c.leaderCategory]||names[{totalPlateAppearances:"plateAppearances"}[c.leaderCategory]]||c.leaderCategory;
+    out.push({rank:me.rank,tie:c.leaders.filter(l=>l.rank===me.rank).length>1,label,value:me.value});
+  });
+  return out.sort((x,y)=>x.rank-y.rank);
+}
+// Savant's percentile file (about 45 KB), kept for 12 hours in localStorage
+function parseCSV(t){
+  const rows=[];let row=[],f="",q=false;
+  t=t.replace(/^﻿/,"");
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);rows.push(row);row=[];f=""}else if(c!=="\r")f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}
+  const h=rows.shift()||[];return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])));
+}
+async function savant(id,year,pitch){
+  const type=pitch?"pitcher":"batter",key=`pghSavant:${type}:${year}`;
+  let csv=null;
+  try{const c=JSON.parse(localStorage.getItem(key)||"null");if(c&&Date.now()-c.t<12*36e5)csv=c.csv}catch(e){}
+  if(!csv){
+    const r=await fetch(`${SAVANT}?type=${type}&year=${year}&csv=true`);if(!r.ok)throw new Error("HTTP "+r.status);
+    csv=await r.text();
+    try{localStorage.setItem(key,JSON.stringify({t:Date.now(),csv}))}catch(e){}
+  }
+  return parseCSV(csv).find(r=>r.player_id===String(id))||null;
+}
+
+async function load(){
+  try{
+    const id=await findId();
+    const [pr,si]=await Promise.all([getJSON(`${API}/people/${id}?hydrate=draft,transactions,currentTeam,xrefId`),seasonInfo()]);
+    const p=pr.people[0];
+    const pos=p.primaryPosition||{};
+    const pitch=pos.code==="1"||pos.abbreviation==="P";
+    const g=pitch?"pitching":"hitting";
+    const Y=si.year;
+    const stats=(q)=>getJSON(`${API}/people/${id}/stats?${q}`).then(r=>r.stats||[]);
+    const debutY=p.mlbDebutDate?+p.mlbDebutDate.slice(0,4):Y;
+    const years=[];for(let y=debutY;y<=Y;y++)years.push(y);
+    const [car,cur,log,milb,lead,sv,sab,win]=await Promise.all([
+      soft(stats(`stats=yearByYear,career&group=${g}`)),
+      soft(stats(`stats=season,sabermetrics,seasonAdvanced&group=${g}&season=${Y}`)),
+      soft(stats(`stats=gameLog&group=${g}&season=${Y}`)),
+      p.mlbDebutDate?null:soft(stats(`stats=yearByYear&group=${g}&leagueListId=milb_all`)),
+      soft(leaders(id,Y,pitch)),
+      soft(savant(id,Y,pitch)),
+      p.mlbDebutDate?soft(stats(`stats=sabermetrics&group=${g}&seasons=${years.join(",")}`)):null,
+      soft(winterTeams())
+    ]);
+    const pick=(arr,type)=>((arr||[]).find(s=>s.type.displayName===type)||{splits:[]}).splits;
+    const one=sp=>(sp.find(x=>!x.team)||sp[sp.length-1]||{}).stat;
+    const d={
+      year:Y,end:si.end,pitch,
+      yby:pick(car,"yearByYear"),career:one(pick(car,"career")),
+      season:one(pick(cur,"season")),saber:one(pick(cur,"sabermetrics")),adv:one(pick(cur,"seasonAdvanced")),
+      log:pick(log,"gameLog").filter(x=>x.gameType!=="S").sort((a,b)=>a.date.localeCompare(b.date)),
+      milb:pick(milb,"yearByYear").filter(x=>x.team),
+      leaders:lead,savant:sv,sabYears:pick(sab,"sabermetrics"),winter:win||new Set()
+    };
+    const c=((window.CONTRACTS||{}).players||{})[p.id]||{};
+    // pitchers: starter or reliever by this season's games started (same rule as the pitching page)
+    const ss=d.season;
+    const role=pitch&&ss&&+ss.gamesPlayed?(+ss.gamesStarted>=ss.gamesPlayed/2?"SP":"RP"):pos.abbreviation;
+    d.rp=role==="RP";
+    const posName=POS[role]||pos.name||"";
+    const team=p.currentTeam&&p.currentTeam.id!==PIT&&p.currentTeam.parentOrgId!==PIT?` · ${esc(p.currentTeam.name)}`:"";
+    document.title=`${p.fullName} · Pirates Stats`;
+    document.getElementById("stat").textContent=`${Y} season`;
+    document.getElementById("where").textContent="Live from MLB";
+    view.innerHTML=`<div class="hero"><h2>${esc(p.fullName)}${p.primaryNumber?`<span class="num">#${esc(p.primaryNumber)}</span>`:""}</h2><p>${esc(posName)}${team}</p></div>
+      ${p.mlbDebutDate
+        ?`<div class="grid2"><div>${profile(p,c)}</div><div>${headline(d)}${recent(d)}</div></div>${current(d)}${career(d)}${statcast(d)}${top10(d)}`
+        :`<div class="grid2"><div>${profile(p,c)}</div><div>${sec("MLB Stats",`<p class="none">No MLB games yet.</p>`)}</div></div>${career(d)}`}
+      ${salaries(c)}${transactions(p,d.winter)}${links(p)}
+      <p class="note">Stats from the MLB Stats API and Baseball Savant. Contract status, service time, options, FA year and salaries are entered by hand${window.CONTRACTS&&window.CONTRACTS.updated?` (last updated ${esc(long(window.CONTRACTS.updated))})`:""}.</p>`;
+    paintSel();
+    if(pitch&&p.mlbDebutDate)loadEWL(p.id,d);
+  }catch(e){
+    view.innerHTML=`<div class="empty">Couldn't load this player (${esc(e.message)}).<br><button id="retry">Try again</button></div>`;
+    document.getElementById("retry").addEventListener("click",()=>{view.innerHTML=`<div class="empty">Loading the player…</div>`;load()});
+  }
+}
+
+// Earned W-L for every season he started in; cells show … until his starts are checked
+async function loadEWL(pid,d){
+  const seasons=[...new Set(d.yby.filter(x=>+x.stat.gamesStarted>0).map(x=>+x.season))];
+  if(!seasons.length)return;
+  const where=document.getElementById("where");
+  const fill=(by,stale)=>view.querySelectorAll(".ewl").forEach(e=>{
+    const v=by[e.dataset.k];
+    e.textContent=!v?"—":e.dataset.i==="wl"?`${v[0]}-${v[1]}`:v[+e.dataset.i];
+    if(stale)e.title="Some starts couldn't be checked; refresh to finish";
+  });
+  try{
+    const r=await EarnedWL.loadPitcher(pid,seasons,(done,total)=>{where.textContent=`Checking starts for Earned W-L: ${done} of ${total}`});
+    const by={car:[0,0]};
+    const add=(k,x)=>{const a=by[k]||(by[k]=[0,0]);if(x===1)a[0]++;if(x===-1)a[1]++};
+    r.starts.forEach(g=>{add(g.season+"|",g.dec);add(g.season+"|"+g.team,g.dec);add("car",g.dec)});
+    fill(by,r.stale);
+  }catch(e){fill({},true)}
+  where.textContent="Live from MLB";
+}
+
+view.addEventListener("click",e=>{
+  const b=e.target.closest("#txMore");if(!b)return;
+  const box=document.getElementById("txBox"),all=box.classList.toggle("all");
+  b.setAttribute("aria-expanded",all);b.textContent=all?"Show fewer":`Show all ${box.querySelectorAll("tbody tr").length}`;
+});
+
+// ---------- row highlighting (same as every other table; keyed by row)
+const st={sel:new Set(),anchor:null};
+function paintSel(){view.querySelectorAll(".hl tbody tr[data-id]").forEach(tr=>tr.classList.toggle("sel",st.sel.has(tr.dataset.id)))}
+const order=()=>[...view.querySelectorAll(".hl tbody tr[data-id]")].map(t=>t.dataset.id);
+const span=(a,b)=>{const o=order(),i=o.indexOf(a),j=o.indexOf(b);return i<0||j<0?[b]:o.slice(Math.min(i,j),Math.max(i,j)+1)};
+let drag=null,tap=null;
+view.addEventListener("pointerdown",e=>{
+  const tr=e.target.closest(".hl tbody tr[data-id]");if(!tr||e.button!==0)return;
+  const id=tr.dataset.id,add=e.ctrlKey||e.metaKey;
+  if(e.pointerType!=="mouse"){tap={k:id,x:e.clientX,y:e.clientY};return}
+  e.preventDefault();
+  if(e.shiftKey&&st.anchor){const b=add?new Set(st.sel):new Set();span(st.anchor,id).forEach(x=>b.add(x));st.sel=b;paintSel();return}
+  if(add){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paintSel();return}
+  drag={start:id,moved:false,off:st.sel.size===1&&st.sel.has(id)};st.sel=new Set([id]);st.anchor=id;paintSel();
+});
+view.addEventListener("pointerover",e=>{if(!drag)return;const tr=e.target.closest(".hl tbody tr[data-id]");if(!tr)return;if(tr.dataset.id!==drag.start)drag.moved=true;st.sel=new Set(span(drag.start,tr.dataset.id));paintSel()});
+window.addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.off){st.sel.clear();st.anchor=null;paintSel()}drag=null});
+window.addEventListener("pointermove",e=>{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap=null});
+window.addEventListener("pointercancel",()=>{tap=null});
+window.addEventListener("pointerup",()=>{if(!tap)return;const id=tap.k;tap=null;st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paintSel()});
+
+// ---------- back + menu
+document.getElementById("backBtn").addEventListener("click",()=>{if(history.length>1)history.back();else location.href="roster.html"});
+const btn=document.getElementById("menuBtn");
+function closeMenu(){document.body.classList.remove("open");btn.setAttribute("aria-expanded","false");btn.focus()}
+btn.addEventListener("click",()=>{document.body.classList.add("open");btn.setAttribute("aria-expanded","true");document.querySelector(".drawer a").focus()});
+document.getElementById("scrim").addEventListener("click",closeMenu);
+document.querySelectorAll(".drawer a[href='#']").forEach(a=>a.addEventListener("click",e=>e.preventDefault()));
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(document.body.classList.contains("open"))closeMenu();else{st.sel.clear();st.anchor=null;paintSel()}});
+
+load();
+}
+</script>
+</body>
+</html>

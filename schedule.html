@@ -152,6 +152,7 @@ tbody tr.sel td.bx a{color:#000}
   </p>
 </main>
 
+<script src="player-link.js"></script>
 <script>
 {
 const CSV=`2026-03-26,17:15:00Z,N/1,Pittsburgh Pirates,7,0-1,New York Mets,11,1-0,Citi Field,Final,Freddy Peralta,Paul Skenes,
@@ -392,12 +393,15 @@ function tableView(list){
     if(!g.final) return pre+`<tr class="pp" data-id="${g.id}"><td class="n"></td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td colspan="9">${esc(g.status)}</td></tr>`;
     if(!g.played){
       const pp=g.atHome?[g.hp,g.ap]:[g.ap,g.hp];
-      return pre+`<tr class="up" data-id="${g.id}"><td class="n">${g.n}</td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td colspan="5" class="when">${fTime.format(g.ts)} · <span class="dim">${esc(g.venue)}</span></td><td colspan="3" class="p">${pp[0]?esc(pp[0])+" vs. "+esc(pp[1]):"Probables TBD"}</td><td></td></tr>`;
+      return pre+`<tr class="up" data-id="${g.id}"><td class="n">${g.n}</td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td colspan="5" class="when">${fTime.format(g.ts)} · <span class="dim">${esc(g.venue)}</span></td><td colspan="3" class="p">${pp[0]?pl(pp[0])+" vs. "+pl(pp[1]):"Probables TBD"}</td><td></td></tr>`;
     }
-    return pre+`<tr data-id="${g.id}"><td class="n">${g.n}</td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td class="res ${g.win?"w":"l"}">${g.win?"W":"L"}</td><td class="n">${g.r}</td><td class="n">${g.ra}</td><td class="n">${esc(g.prec)}</td><td>${g.strk}</td><td class="p">${esc(g.W)}</td><td class="p">${esc(g.L)}</td><td class="p">${esc(g.S)}</td><td class="bx"><a href="${gameUrl(g)}" title="Box score, plays, videos and recap">Box ›</a></td></tr>`;
+    return pre+`<tr data-id="${g.id}"><td class="n">${g.n}</td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td class="res ${g.win?"w":"l"}">${g.win?"W":"L"}</td><td class="n">${g.r}</td><td class="n">${g.ra}</td><td class="n">${esc(g.prec)}</td><td>${g.strk}</td><td class="p">${pl(g.W)}</td><td class="p">${pl(g.L)}</td><td class="p">${pl(g.S)}</td><td class="bx"><a href="${gameUrl(g)}" title="Box score, plays, videos and recap">Box ›</a></td></tr>`;
   }).join("");
   return `<div class="scroll"><table id="tbl"><thead><tr><th class="n">Gm</th><th>Date</th><th></th><th>Opp</th><th>W/L</th><th class="n">R</th><th class="n">RA</th><th class="n">W-L</th><th>Strk</th><th>Win</th><th>Loss</th><th>Save</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+
+// player name link (blank names stay blank)
+const pl=n=>n?PL.a(n):"";
 
 // ---------- cards (7 / 14 day views)
 function card(g){
@@ -406,17 +410,17 @@ function card(g){
     const aw=g.as>g.hs;
     const hrs=(HR[g.key]||[]);
     const hrLine=side=>{const team=side==="a"?g.away:g.home;const l=hrs.filter(h=>h.t===team);if(!l.length)return"";
-      const c={};l.forEach(h=>c[h.n]=(c[h.n]||0)+1);return `<b>${esc(nick(team))}:</b> `+Object.entries(c).map(([n,k])=>{const h=l.filter(x=>x.n===n).pop();return esc(n)+(h.c!=null?cnt(h.c):k>1?` (${k})`:"")}).join(", ")};
+      const c={};l.forEach(h=>c[h.n]=(c[h.n]||0)+1);return `<b>${esc(nick(team))}:</b> `+Object.entries(c).map(([n,k])=>{const h=l.filter(x=>x.n===n).pop();return PL.a(n)+(h.c!=null?cnt(h.c):k>1?` (${k})`:"")}).join(", ")};
     const hrTxt=[hrLine("a"),hrLine("h")].filter(Boolean).join(" · ")||"None";
     return `<article class="card go${g.atHome?" home":""}" data-href="${gameUrl(g)}" tabindex="0" title="Open box score">${head}
       <div class="teams"><div class="tm ${aw?"":"lose"}">${nameRec(g.away,g.arec)}</div><div class="sc ${aw?"":"lose"}">${g.as}</div>
       <div class="tm ${aw?"lose":""}">${nameRec(g.home,g.hrec)}</div><div class="sc ${aw?"lose":""}">${g.hs}</div></div>
-      <dl class="pit"><dt>W</dt><dd>${esc(g.W)}${cnt((DEC[g.key]||{}).W)}</dd><dt>L</dt><dd>${esc(g.L)}${cnt((DEC[g.key]||{}).L)}</dd>${g.S?`<dt>SV</dt><dd>${esc(g.S)}${cnt((DEC[g.key]||{}).S)}</dd>`:""}<dt>HR</dt><dd>${hrTxt}</dd></dl><div class="bxl">Box score ›</div></article>`;
+      <dl class="pit"><dt>W</dt><dd>${pl(g.W)}${cnt((DEC[g.key]||{}).W)}</dd><dt>L</dt><dd>${pl(g.L)}${cnt((DEC[g.key]||{}).L)}</dd>${g.S?`<dt>SV</dt><dd>${pl(g.S)}${cnt((DEC[g.key]||{}).S)}</dd>`:""}<dt>HR</dt><dd>${hrTxt}</dd></dl><div class="bxl">Box score ›</div></article>`;
   }
   const ar=g.final?g.arecIn:g.arec,hr=g.final?g.hrecIn:g.hrec;
   return `<article class="card${g.atHome?" home":""}">${head}
     <div class="teams"><div class="tm">${nameRec(g.away,ar)}</div><div class="sc"></div><div class="tm">@ ${nameRec(g.home,hr)}</div><div class="sc"></div></div>
-    <dl class="pit"><dt>${esc(nick(g.away))}</dt><dd>${g.ap?esc(g.ap)+(PREC[g.ap]?` <span class="ct">(${esc(PREC[g.ap])})</span>`:""):"TBD"}</dd><dt>${esc(nick(g.home))}</dt><dd>${g.hp?esc(g.hp)+(PREC[g.hp]?` <span class="ct">(${esc(PREC[g.hp])})</span>`:""):"TBD"}</dd></dl></article>`;
+    <dl class="pit"><dt>${esc(nick(g.away))}</dt><dd>${g.ap?pl(g.ap)+(PREC[g.ap]?` <span class="ct">(${esc(PREC[g.ap])})</span>`:""):"TBD"}</dd><dt>${esc(nick(g.home))}</dt><dd>${g.hp?pl(g.hp)+(PREC[g.hp]?` <span class="ct">(${esc(PREC[g.hp])})</span>`:""):"TBD"}</dd></dl></article>`;
 }
 function cardsView(list,from,to){
   if(!list.length)return `<div class="empty">No Pirates games between ${fDate.format(new Date(from+"T16:00:00Z"))} and ${fDate.format(new Date(to+"T16:00:00Z"))}.</div>`;
@@ -478,8 +482,8 @@ window.addEventListener("pointerup",()=>{if(!tap)return;const id=tap.k;tap=null;
 
 // ---------- open a played game: Box link, double-click a row, or click a card
 view.addEventListener("dblclick",e=>{const tr=e.target.closest("#tbl tbody tr[data-id]");if(!tr)return;const a=tr.querySelector("td.bx a");if(a)location.href=a.getAttribute("href")});
-view.addEventListener("click",e=>{const c=e.target.closest(".card[data-href]");if(c)location.href=c.dataset.href});
-view.addEventListener("keydown",e=>{const c=e.target.closest(".card[data-href]");if(c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();location.href=c.dataset.href}});
+view.addEventListener("click",e=>{if(e.target.closest("a.plink"))return;const c=e.target.closest(".card[data-href]");if(c)location.href=c.dataset.href});
+view.addEventListener("keydown",e=>{if(e.target.closest("a.plink"))return;const c=e.target.closest(".card[data-href]");if(c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();location.href=c.dataset.href}});
 
 // ---------- menu
 const btn=document.getElementById("menuBtn");

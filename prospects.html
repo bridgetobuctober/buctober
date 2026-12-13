@@ -122,6 +122,7 @@ tbody tr.sel td{background:var(--gold)!important;color:#000!important;border-bot
   </p>
 </main>
 
+<script src="player-link.js"></script>
 <script src="data/prospects.js"></script>
 <script>
 {
@@ -147,7 +148,7 @@ const P=(D&&D.players||[]).map(p=>({...p,
 // [key, label, sort key, class, cell, best-first ascending?]
 const COLS=[
   ["rank","Rank","rank","",p=>p.rank,true],
-  ["name","Player","name","l",p=>esc(p.name),true],
+  ["name","Player","name","l",p=>PL.a(p.name,p.id),true],
   ["pos","Position","pos","l",p=>esc(p.pos),true],
   ["top100","Top 100","top100","",p=>p.top100?`<span title="No. ${p.top100} in MLB Pipeline's Top 100">${p.top100}</span>`:"",true],
   ["pr","Pos rank","pr","l",p=>p.posRank?esc(p.posRank.split(", ").map(s=>"#"+s).join(", ")):"",true],

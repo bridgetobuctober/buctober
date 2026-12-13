@@ -1,4 +1,4 @@
-// Earned Wins (EW) and Earned Losses (EL), shared by pitching.html, pitching-splits.html and tests/earned-wl-test.html.
+// Earned Wins (EW) and Earned Losses (EL), shared by pitching.html, pitching-splits.html, player.html and tests/earned-wl-test.html.
 //
 // Wins and losses are a team stat. The earned record keeps only the starts where the pitcher earned the result:
 //   EW: 5.0+ IP, 3 or fewer ER, his team ahead by 1+ when he left, and it never gave up that lead (no tie, no deficit) afterwards.
@@ -62,6 +62,48 @@ window.EarnedWL=(()=>{
     return {starts,stale,missing:list.length-starts.length};
   }
 
+  // one pitcher's starts for any team, over the given seasons (used by player.html).
+  // Game logs say which games he started; each start's play-by-play is read once and saved per pitcher
+  // in localStorage (pghEWLp:<id>, about 10 bytes a start). Pirates starts already saved by the
+  // pitching page (pghEWL:YYYY) are reused. Returns {starts:[{season, team, dec}], stale}.
+  async function loadPitcher(pid,seasons,onProgress){
+    const key="pghEWLp:"+pid;
+    let cache=null;try{cache=JSON.parse(localStorage.getItem(key))}catch(e){}
+    if(!cache||cache.v!==VER)cache={v:VER,games:{}};
+    let stale=false;const starts=[];
+    const logs=await Promise.all(seasons.map(y=>getJSON(`https://statsapi.mlb.com/api/v1/people/${pid}/stats?stats=gameLog&group=pitching&season=${y}`).catch(()=>{stale=true;return null})));
+    logs.forEach((r,i)=>{if(!r)return;(((r.stats||[])[0]||{}).splits||[]).forEach(s=>{
+      if(+s.stat.gamesStarted>0&&s.game&&(!s.gameType||s.gameType==="R"))
+        starts.push({pk:s.game.gamePk,season:String(seasons[i]),team:s.team?s.team.name:"",teamId:s.team&&s.team.id});
+    })});
+    const teamCache={};
+    const fromTeam=g=>{
+      if(g.teamId!==TEAM)return null;
+      if(!(g.season in teamCache)){let t=null;try{t=JSON.parse(localStorage.getItem(CK+g.season))}catch(e){}teamCache[g.season]=t&&t.v===VER?t.games:null}
+      const c=teamCache[g.season]&&teamCache[g.season][g.pk];
+      return c&&c[1]===pid?c[3]:null;
+    };
+    const todo=starts.filter(g=>{
+      if(cache.games[g.pk]!=null)return false;
+      const t=fromTeam(g);if(t!=null){cache.games[g.pk]=t;return false}
+      return true;
+    });
+    if(todo.length){
+      let i=0,done=0;if(onProgress)onProgress(0,todo.length);
+      async function worker(){while(i<todo.length){const g=todo[i++];
+        try{
+          const feed=await getJSON(`https://statsapi.mlb.com/api/v1.1/game/${g.pk}/feed/live?fields=${FIELDS},status,abstractGameState`);
+          const r=fromFeed(feed,g.teamId);
+          // only finished games are saved (a game in progress could still change)
+          if(((feed.gameData||{}).status||{}).abstractGameState==="Final")cache.games[g.pk]=r&&r.id===pid?r.dec:0;
+        }catch(e){stale=true}
+        done++;if(onProgress)onProgress(done,todo.length)}}
+      await Promise.all([1,2,3,4].map(worker));
+    }
+    try{localStorage.setItem(key,JSON.stringify(cache))}catch(e){}
+    return {starts:starts.filter(g=>cache.games[g.pk]!=null).map(g=>({season:g.season,team:g.team,dec:cache.games[g.pk]})),stale};
+  }
+
   const TIP="Earned W-L, starts only. EW: 5+ IP, 3 or fewer ER, left with the lead and the team never gave it up. EL: 4+ ER, left behind and the team never tied or led again. Every other start is a no-decision.";
-  return {decide,fromFeed,loadSeason,ipOuts,FIELDS,TIP};
+  return {decide,fromFeed,loadSeason,loadPitcher,ipOuts,FIELDS,TIP};
 })();

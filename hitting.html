@@ -141,6 +141,7 @@ tfoot td:first-child{color:var(--gold)}
   </p>
 </main>
 
+<script src="player-link.js"></script>
 <script>
 {
 const F="name,pos,G,PA,AB,R,H,D,T,HR,RBI,BB,SO,SB,CS,HBP,SF,NP".split(",");
@@ -292,7 +293,7 @@ function table(id,cols){
   const el=document.getElementById(id);
   const head=cols.map(([k,l])=>`<th data-k="${k}" class="${k==="pos"?"pos ":""}${s.k===k?"on"+(s.asc?" asc":""):""}" scope="col">${l}</th>`).join("");
   const body=srt.length?srt.map(p=>`<tr data-n="${esc(p.name)}" class="${st.sel.has(p.name)?"sel":""}">`+cols.map(([k,,fmt])=>{
-      if(!fmt)return `<td class="${k==="pos"?"pos":""}">${esc(p[k])}</td>`;
+      if(!fmt)return `<td class="${k==="pos"?"pos":""}">${k==="name"?PL.a(p.name,p.id):esc(p[k])}</td>`;
       const lead=L[k]!=null&&p[k]===L[k]&&p.PA>=L.floor;
       return `<td${lead?' class="lead"':""}>${fmt(p[k])}</td>`}).join("")+"</tr>").join("")
     :`<tr><td class="empty" colspan="${cols.length}">No hitters with ${st.minPA}+ PA in this span.</td></tr>`;

@@ -17,20 +17,23 @@ Built as a preview in Claude (chat) on Dec 1–2, 2026. **Next phase: make every
 | `standings.html` | NL standings |
 | `prospects.html` | MLB Pipeline's Pirates Top 30 prospects (reads `data/prospects.js`) |
 | `update-prospects.ps1` | Downloads the prospect lists into `data/prospects.js` (the launcher runs it once a day) |
-| `earned-wl.js` | Earned W-L rules and loader, shared by `pitching.html`, `pitching-splits.html` and the test (loaded with a `<script>` tag) |
+| `earned-wl.js` | Earned W-L rules and loaders, shared by `pitching.html`, `pitching-splits.html`, `player.html` and the test (loaded with a `<script>` tag) |
 | `tests/earned-wl-test.html` | Unit test for Earned W-L: open it in Edge; checks the rules on made-up games and Paul Skenes' 2025 starts |
+| `player.html` | One player's profile (opened by clicking a name anywhere; **live** from the API and Savant) |
+| `player-link.js` | Shared name-link helper `PL.a(name, id)`, loaded on every page that lists players |
+| `player-contracts.js` | Hand-kept contract status, service time, options, FA year and salaries per player id (no free feed exists) |
 | `game.html` | One game: Box score, Plays, Videos, Recap (opened from the schedule; **already live** from the API) |
 | `index.html` | Forwards to `hitting.html` (the website's front door) |
 | `.github/workflows/pages.yml` | Publishes the site to GitHub Pages on each push to `main` and daily at 10:00 UTC; a Windows job runs `update-prospects.ps1` first so the site gets a fresh `data/prospects.js` (if it fails, the rest still publishes) |
 | `Pirates Stats.cmd` | Launcher: opens `hitting.html` in an Edge `--app` window with its own profile (`%LOCALAPPDATA%\PiratesStatsApp`), so it has no tabs, extensions or address bar; then runs `update-prospects.ps1 -MaxAgeHours 20` hidden in the background |
 
-Each page is a single self-contained HTML file with inline CSS and JS (the one shared script is `earned-wl.js`). The data is currently **embedded** as JS arrays or CSV strings (a snapshot pulled Dec 1, 2026). The menu links between pages with relative `href`s and opens them in the same window.
+Each page is a single self-contained HTML file with inline CSS and JS (shared scripts: `earned-wl.js`, `player-link.js`, `player-contracts.js`). The data is currently **embedded** as JS arrays or CSV strings (a snapshot pulled Dec 1, 2026). The menu links between pages with relative `href`s and opens them in the same window.
 
 ## Website (decided Dec 12, 2026)
 
 - Shared as a **public GitHub Pages site**, linked from the show's Patreon as "something we built", not listed as a paid tier perk (keeps it fan use under MLB's non-commercial terms). Not promoted elsewhere.
 - Every page carries `<meta name="robots" content="noindex, nofollow">` so search engines don't list it. Keep it on new pages. No `robots.txt` block on purpose: crawlers must be able to read the noindex tag.
-- Only the pages, `earned-wl.js`, `Images/` and `data/prospects.js` are published (see the workflow); notes like this file stay in the repo only.
+- Only the pages, the shared `.js` files (`earned-wl.js`, `player-link.js`, `player-contracts.js`), `Images/` and `data/prospects.js` are published (see the workflow); notes like this file stay in the repo only.
 
 ## Design rules (owner's choices, keep them)
 
@@ -41,6 +44,7 @@ Each page is a single self-contained HTML file with inline CSS and JS (the one s
   - the "Today" line in the schedule table
   - the wild card cut line
   - "No longer on 40-man" tags
+  - the top (good) end of the Statcast percentile chart on player pages (owner's OK, Dec 12, 2026)
 - Supporting greys: line `#454545`, alternate row `#383838`, bar/header `#2b2b2b`, dim text `#9a9a9a`. Dark theme only.
 - **Fonts** (Google Fonts): Barlow Condensed 700 for titles, Barlow Semi Condensed for numbers and tables (`tabular-nums`), Barlow for body text. Owner wants clean, not generic, and nothing that looks AI-made.
 - **Header**: sticky bar with a ☰ menu button on the left, page title ("**Pirates** Hitting" with "Pirates" in gold), and an as-of note on the right.
@@ -131,6 +135,22 @@ Each page is a single self-contained HTML file with inline CSS and JS (the one s
   - **Plays:** by half-inning with R/H/E/LOB, substitutions and steals as dim lines, scoring plays with a gold edge and the score; each at-bat has a collapsible pitch list (pitch, type, mph, count, ABS challenges). All plays / Scoring plays chips.
   - **Videos** and **Recap** use `/api/v1/game/{pk}/content` and load only when their tab is opened. Videos show 480px-wide thumbnails (grid columns at least 400px); clicking one opens a popup player (a native `<dialog>`, like baseball.theater) with the title, "N of M", ‹ › buttons (arrow keys work too) and ✕. Esc or a click outside closes it, and closing clears the video's `src` so the download stops. A video loads only when opened (mp4Avc playback). The recap keeps only paragraphs and plain links from the MLB.com article (embeds and scripts are dropped).
 - Box score and plays come from `/api/v1.1/game/{pk}/feed/live`. A Refresh button shows for games that aren't final.
+
+### Player (`player.html`, added Dec 12, 2026)
+- **Every player name links here** (stat pages, splits, roster tables and depth chart, schedule W/L/SV/HR/probables, prospects, game box score and decisions) through `player-link.js`: `PL.a(name, id)` makes `player.html?id=…` when the page has the MLB id, else `?name=…`. A capture-phase `pointerdown` listener stops row highlighting when the click/tap is on a name; clicking anywhere else on the row still highlights. Schedule cards ignore clicks on names (so they don't open the box score). **Use `PL.a` for player names on any new page.**
+- Name lookup: `/api/v1/people/search?names=…&sportIds=1,11,12,13,14,16&hydrate=currentTeam`, exact match ignoring accents, Pirates org first, then active.
+- Layout: big "NAME #num" (name in all caps), position under it (pitchers: Starting/Relief by this season's GS ≥ half of G). Then Profile | season tiles + Last 7 Days + Last 10 Games side by side, then Full Season, Career, Statcast percentiles, Top 10 Lists, Salaries, Transactions, Links. Season tiles show AVG, OBP and SLG as separate tiles.
+- **Season** = this year once its regular season has started (`/api/v1/seasons/YYYY`), else last year. **Last 7 days** ends today, or on `regularSeasonEndDate` once the season is over. Last 7 / Last 10 are summed from `stats=gameLog` (note `stats=lastXGames` ignores the count unless `limit=` is set).
+- **Acquired** = latest transaction to his current org with typeCode TR (Trade), SFA (Free agency, or International signing when never drafted and it's his first transaction), CLW (Waiver claim), R5, PUR, SGN (Drafted when that org drafted him). **Drafted/Signed** from `hydrate=draft` (latest draft; earlier unsigned drafts in the tooltip).
+- WAR / wRC+ / wOBA / FIP / xFIP / ERA- come from `stats=sabermetrics` (MLB's own, FanGraphs-style; **not** bWAR, and OPS+ isn't available). Nickname = API `nickName`.
+- Career = `yearByYear` + `career`, plus wRC+ and WAR (FIP and WAR for pitchers) per season from one `stats=sabermetrics&seasons=debutYear,…,now` call (it returns season totals and per-team rows). Career WAR is the sum of seasons; career wRC+ is PA-weighted and FIP innings-weighted (approximations). a traded season shows a bold "N teams" total then each team dimmed. Players with no MLB debut show only Profile + minor-league `yearByYear` (`leagueListId=milb_all`).
+- **Statcast:** `baseballsavant.mlb.com/leaderboard/percentile-rankings?type=batter|pitcher&year=YYYY&csv=true` (sends `Access-Control-Allow-Origin: *`, ~45 KB), cached 12 h in `localStorage` `pghSavant:type:year`. Percentiles only (no raw values; run values aren't in the file). Diverging color like Savant: grey at 50, the app red `#AB1E2E` toward 100, muted blue (`#5f8fbf`) toward 0, number in each dot (white text on dark dots).
+- **Top 10:** `/api/v1/stats/leaders` with `statGroup`, `playerPool=all` for counting stats and `qualified` for rate stats (all-pool rate leaders are tiny samples), `limit=25`, keep rank ≤ 10 ("T-" when tied).
+- **Links:** Baseball-Reference from the `lahman` xref id (same as B-Ref's), FanGraphs from the `fangraphs` xref id (omitted if none), MLB.com and Savant from `nameSlug`.
+- **Earned W-L (pitchers):** an "Earned W-L" tile (only if he started a game this season) and EW / EL columns after W / L in Full Season and Career (rows with no starts show "—"). `EarnedWL.loadPitcher(id, seasons)` in `earned-wl.js` reads his `gameLog` for each season he started, then one trimmed `feed/live` per start for his team, saved in `localStorage` as `pghEWLp:<id>` (~10 bytes a start; only Final games are saved). Pirates starts already in `pghEWL:YYYY` are reused. Cells show "…" while loading and the header note counts "Checking starts for Earned W-L: N of M". Checked: Skenes 2025 10-3, 2026 10-5; Luke Weaver's 106 career starts load in ~5 s the first time.
+- **Inherited runners (relievers only):** when the page calls him RP (this season's GS < half of G), IR and IRS are added to Last 7 Days and Last 10 Appearances (summed from the game log), and IR, IRS, IRS% to Full Season and Career (`inheritedRunners`, `inheritedRunnersScored`). Not on the top tiles. Starters don't get these columns.
+- **Transactions** (from `hydrate=transactions`): only team changes, newest first, 15 shown with "Show all N". Kept: TR, SGN, SFA, CLW, R5, PUR, REL, DFA (elected FA), DES, plus OUT/SE/CU/OPT/ASG only when he lands on a different team. Dropped: IL/status changes, number changes, rehab, spring-training invites, February/March assignments to an MLB club (spring camp), All-Star teams, alternate sites, winter and fall league teams (`/api/v1/teams?sportId=17`, cached 30 days in `pghWinterTeams`), and the same-day "assigned to [affiliate]" right after a trade or signing. Two or more options/recalls with the same club in one season collapse into one "Options & recalls" line (date range, counts, the farm teams), placed where the season's last one was.
+- **Contract status, service time, MiLB options, FA year, salaries:** only on Baseball-Reference / FanGraphs, which have no feed and don't allow scraping, so they're typed into `player-contracts.js` by player id; missing ones show "Unknown".
 
 ### Roster (`roster.html`)
 - **Tabs:** Depth chart (default) | 40-man roster | Active roster | Transactions. No coaches tab and no non-roster tab (the owner may add NRI in spring).

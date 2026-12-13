@@ -143,6 +143,7 @@ tfoot td:first-child{color:var(--gold)}
   </p>
 </main>
 
+<script src="player-link.js"></script>
 <script src="earned-wl.js"></script>
 <script>
 {
@@ -230,7 +231,7 @@ function table(id,cols){
   order[id]=srt.map(p=>p.name);
   const head=cols.map(([k,l,,,,tip])=>`<th data-k="${k}" class="${k==="role"?"pos ":""}${s.k===k?"on"+(s.asc?" asc":""):""}" scope="col"${tip?` title="${esc(tip)}"`:""}>${l}</th>`).join("");
   const body=srt.length?srt.map(p=>`<tr data-n="${esc(p.name)}">`+cols.map(([k,,fmt])=>{
-      if(!fmt)return `<td class="${k==="role"?"pos":""}">${esc(p[k])}</td>`;
+      if(!fmt)return `<td class="${k==="role"?"pos":""}">${k==="name"?PL.a(p.name,p.id):esc(p[k])}</td>`;
       const lead=L[k]!=null&&p[k]===L[k]&&p.outs>=L.floor;
       return `<td${lead?' class="lead"':""}>${fmt(p[k])}</td>`}).join("")+"</tr>").join("")
     :`<tr><td class="empty" colspan="${cols.length}">No pitchers match these filters in this span.</td></tr>`;
