@@ -20,9 +20,17 @@ Built as a preview in Claude (chat) on Dec 1–2, 2026. **Next phase: make every
 | `earned-wl.js` | Earned W-L rules and loader, shared by `pitching.html`, `pitching-splits.html` and the test (loaded with a `<script>` tag) |
 | `tests/earned-wl-test.html` | Unit test for Earned W-L: open it in Edge; checks the rules on made-up games and Paul Skenes' 2025 starts |
 | `game.html` | One game: Box score, Plays, Videos, Recap (opened from the schedule; **already live** from the API) |
+| `index.html` | Forwards to `hitting.html` (the website's front door) |
+| `.github/workflows/pages.yml` | Publishes the site to GitHub Pages on each push to `main` and daily at 10:00 UTC; a Windows job runs `update-prospects.ps1` first so the site gets a fresh `data/prospects.js` (if it fails, the rest still publishes) |
 | `Pirates Stats.cmd` | Launcher: opens `hitting.html` in an Edge `--app` window with its own profile (`%LOCALAPPDATA%\PiratesStatsApp`), so it has no tabs, extensions or address bar; then runs `update-prospects.ps1 -MaxAgeHours 20` hidden in the background |
 
 Each page is a single self-contained HTML file with inline CSS and JS (the one shared script is `earned-wl.js`). The data is currently **embedded** as JS arrays or CSV strings (a snapshot pulled Dec 1, 2026). The menu links between pages with relative `href`s and opens them in the same window.
+
+## Website (decided Dec 12, 2026)
+
+- Shared as a **public GitHub Pages site**, linked from the show's Patreon as "something we built", not listed as a paid tier perk (keeps it fan use under MLB's non-commercial terms). Not promoted elsewhere.
+- Every page carries `<meta name="robots" content="noindex, nofollow">` so search engines don't list it. Keep it on new pages. No `robots.txt` block on purpose: crawlers must be able to read the noindex tag.
+- Only the pages, `earned-wl.js`, `Images/` and `data/prospects.js` are published (see the workflow); notes like this file stay in the repo only.
 
 ## Design rules (owner's choices, keep them)
 

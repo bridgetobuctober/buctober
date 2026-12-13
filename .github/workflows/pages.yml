@@ -1,0 +1,63 @@
+# Publishes the site to GitHub Pages on every push to main, and once a day
+# so the Top 30 Prospects list (data/prospects.js) stays fresh.
+name: Publish site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 10 * * *'   # every day, 10:00 UTC (5-6 AM in Pittsburgh)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  prospects:
+    # update-prospects.ps1 is written for Windows PowerShell 5, so run it on Windows.
+    runs-on: windows-latest
+    continue-on-error: true   # if MLB Pipeline is down, still publish the rest of the site
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download MLB Pipeline lists
+        shell: powershell
+        run: .\update-prospects.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prospects
+          path: data/prospects.js
+
+  publish:
+    needs: prospects
+    if: always()
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: prospects
+          path: data
+      - name: Assemble the site (pages and images only)
+        run: |
+          mkdir _site
+          cp *.html *.js _site/
+          cp -r Images _site/
+          if [ -f data/prospects.js ]; then mkdir _site/data && cp data/prospects.js _site/data/; fi
+          touch _site/.nojekyll
+          ls -R _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
