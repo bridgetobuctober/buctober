@@ -331,7 +331,7 @@ function range(id,a,b){const o=order[id],i=o.indexOf(a),j=o.indexOf(b);if(i<0||j
   el.addEventListener("pointerdown",e=>{
     const tr=e.target.closest("tbody tr[data-n]");if(!tr||e.button!==0)return;
     const n=tr.dataset.n,add=e.ctrlKey||e.metaKey;
-    if(e.pointerType!=="mouse"){if(st.sel.has(n))st.sel.delete(n);else st.sel.add(n);st.anchor=n;paintSel();return}
+    if(e.pointerType!=="mouse"){tap={k:n,x:e.clientX,y:e.clientY};return}
     e.preventDefault();
     if(e.shiftKey&&st.anchor){const base=add?new Set(st.sel):new Set();range(id,st.anchor,n).forEach(x=>base.add(x));st.sel=base;paintSel();return}
     if(add){if(st.sel.has(n))st.sel.delete(n);else st.sel.add(n);st.anchor=n;paintSel();return}
@@ -346,6 +346,11 @@ function range(id,a,b){const o=order[id],i=o.indexOf(a),j=o.indexOf(b);if(i<0||j
   });
 });
 window.addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.toggleOff){st.sel.clear();st.anchor=null;paintSel()}drag=null});
+// touch: toggle a row on a tap only, so scrolling the page never selects rows
+let tap=null;
+window.addEventListener("pointermove",e=>{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap=null});
+window.addEventListener("pointercancel",()=>{tap=null});
+window.addEventListener("pointerup",()=>{if(!tap)return;const n=tap.k;tap=null;if(st.sel.has(n))st.sel.delete(n);else st.sel.add(n);st.anchor=n;paintSel()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(document.body.classList.contains("open"))closeMenu();else clearAll()}});
 
 // menu

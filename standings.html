@@ -284,7 +284,7 @@ let drag=null;
 drawAll();
 document.querySelector("main").addEventListener("pointerdown",e=>{
   const el=e.target.closest(ITEM);if(!el||e.button!==0)return;const id=el.dataset.id,add=e.ctrlKey||e.metaKey;
-  if(e.pointerType!=="mouse"){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paint();return}
+  if(e.pointerType!=="mouse"){tap={k:id,x:e.clientX,y:e.clientY};return}
   e.preventDefault();
   if(e.shiftKey&&st.anchor){const b=add?new Set(st.sel):new Set();span(el,st.anchor,id).forEach(x=>b.add(x));st.sel=b;paint();return}
   if(add){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paint();return}
@@ -292,6 +292,11 @@ document.querySelector("main").addEventListener("pointerdown",e=>{
 });
 document.querySelector("main").addEventListener("pointerover",e=>{if(!drag)return;const el=e.target.closest(ITEM);if(!el||el.closest("table")!==drag.el.closest("table"))return;if(el.dataset.id!==drag.start)drag.moved=true;st.sel=new Set(span(drag.el,drag.start,el.dataset.id));paint()});
 window.addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.off){st.sel.clear();st.anchor=null;paint()}drag=null});
+// touch: toggle a row on a tap only, so scrolling the page never selects rows
+let tap=null;
+window.addEventListener("pointermove",e=>{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap=null});
+window.addEventListener("pointercancel",()=>{tap=null});
+window.addEventListener("pointerup",()=>{if(!tap)return;const id=tap.k;tap=null;st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paint()});
 
 const btn=document.getElementById("menuBtn");
 function closeMenu(){document.body.classList.remove("open");btn.setAttribute("aria-expanded","false");btn.focus()}

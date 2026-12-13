@@ -462,7 +462,7 @@ let drag=null;
 view.addEventListener("pointerdown",e=>{
   const tr=e.target.closest(".hl tbody tr[data-id]");if(!tr||e.button!==0)return;
   const id=tr.dataset.id,add=e.ctrlKey||e.metaKey;
-  if(e.pointerType!=="mouse"){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paintSel();return}
+  if(e.pointerType!=="mouse"){tap={k:id,x:e.clientX,y:e.clientY};return}
   e.preventDefault();
   if(e.shiftKey&&st.anchor){const b=add?new Set(st.sel):new Set();span(st.anchor,id).forEach(x=>b.add(x));st.sel=b;paintSel();return}
   if(add){st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paintSel();return}
@@ -470,6 +470,11 @@ view.addEventListener("pointerdown",e=>{
 });
 view.addEventListener("pointerover",e=>{if(!drag)return;const tr=e.target.closest(".hl tbody tr[data-id]");if(!tr)return;if(tr.dataset.id!==drag.start)drag.moved=true;st.sel=new Set(span(drag.start,tr.dataset.id));paintSel()});
 window.addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.off){st.sel.clear();st.anchor=null;paintSel()}drag=null});
+// touch: toggle a row on a tap only, so scrolling the page never selects rows
+let tap=null;
+window.addEventListener("pointermove",e=>{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap=null});
+window.addEventListener("pointercancel",()=>{tap=null});
+window.addEventListener("pointerup",()=>{if(!tap)return;const id=tap.k;tap=null;st.sel.has(id)?st.sel.delete(id):st.sel.add(id);st.anchor=id;paintSel()});
 
 // ---------- back + menu
 document.getElementById("backBtn").addEventListener("click",()=>{if(history.length>1)history.back();else location.href="schedule.html"});

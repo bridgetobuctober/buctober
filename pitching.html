@@ -270,7 +270,7 @@ const span=(id,a,b)=>{const o=order[id],i=o.indexOf(a),j=o.indexOf(b);return i<0
   el.addEventListener("pointerdown",e=>{
     const tr=e.target.closest("tbody tr[data-n]");if(!tr||e.button!==0)return;
     const n=tr.dataset.n,add=e.ctrlKey||e.metaKey;
-    if(e.pointerType!=="mouse"){st.sel.has(n)?st.sel.delete(n):st.sel.add(n);st.anchor=n;paintSel();return}
+    if(e.pointerType!=="mouse"){tap={k:n,x:e.clientX,y:e.clientY};return}
     e.preventDefault();
     if(e.shiftKey&&st.anchor){const b=add?new Set(st.sel):new Set();span(id,st.anchor,n).forEach(x=>b.add(x));st.sel=b;paintSel();return}
     if(add){st.sel.has(n)?st.sel.delete(n):st.sel.add(n);st.anchor=n;paintSel();return}
@@ -279,6 +279,11 @@ const span=(id,a,b)=>{const o=order[id],i=o.indexOf(a),j=o.indexOf(b);return i<0
   el.addEventListener("pointerover",e=>{if(!drag||drag.id!==id)return;const tr=e.target.closest("tbody tr[data-n]");if(!tr)return;if(tr.dataset.n!==drag.start)drag.moved=true;st.sel=new Set(span(id,drag.start,tr.dataset.n));paintSel()});
 });
 window.addEventListener("pointerup",()=>{if(drag&&!drag.moved&&drag.off){st.sel.clear();st.anchor=null;paintSel()}drag=null});
+// touch: toggle a row on a tap only, so scrolling the page never selects rows
+let tap=null;
+window.addEventListener("pointermove",e=>{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap=null});
+window.addEventListener("pointercancel",()=>{tap=null});
+window.addEventListener("pointerup",()=>{if(!tap)return;const n=tap.k;tap=null;st.sel.has(n)?st.sel.delete(n):st.sel.add(n);st.anchor=n;paintSel()});
 
 const btn=document.getElementById("menuBtn");
 function closeMenu(){document.body.classList.remove("open");btn.setAttribute("aria-expanded","false");btn.focus()}
