@@ -413,10 +413,10 @@ function top10(d){
   return sec(`${d.year} Top 10 Lists`,`<div class="t10">${list.map(x=>`<div><span class="rk">${x.tie?"T-":""}${ord(x.rank)}</span><span><span class="what">${esc(x.label)}</span><br><span class="v">${esc(x.value)}</span></span></div>`).join("")}</div>`,"Rank in all of MLB");
 }
 
-// Salaries section: taken off the page for now (Dec 12, 2026); add ${salaries(c)} before ${transactions(…)} to bring it back
+// Salaries: shown only when player-contracts.js has salaries for him
 function salaries(c){
   const s=c.salaries||[];
-  if(!s.length)return sec("Salaries",`<p class="none">Unknown</p>`);
+  if(!s.length)return "";
   return sec("Salaries",tbl([["Year",r=>esc(r.s.year),true],["Team",r=>esc(r.s.team||""),true],["Salary",r=>esc(r.s.salary)],["Note",r=>esc(r.s.note||""),true]],s.map((x,i)=>({key:"sal"+i,s:x}))));
 }
 
@@ -586,8 +586,8 @@ async function load(){
       ${p.mlbDebutDate
         ?`<div class="grid2"><div>${profile(p,c)}</div><div>${headline(d)}${recent(d)}</div></div>${current(d)}${career(d)}${statcast(d)}${top10(d)}`
         :`<div class="grid2"><div>${profile(p,c)}</div><div>${sec("MLB Stats",`<p class="none">No MLB games yet.</p>`)}</div></div>${career(d)}`}
-      ${transactions(p,d.winter)}${links(p)}
-      <p class="note">Stats from the MLB Stats API and Baseball Savant. Contract status, service time, options and FA year are entered by hand${window.CONTRACTS&&window.CONTRACTS.updated?` (last updated ${esc(long(window.CONTRACTS.updated))})`:""}.</p>`;
+      ${salaries(c)}${transactions(p,d.winter)}${links(p)}
+      <p class="note">Stats from the MLB Stats API and Baseball Savant. Contract status, service time, options, FA year and salaries ${(window.CONTRACTS||{}).source?`from ${esc(window.CONTRACTS.source)}`:"are entered by hand"}${window.CONTRACTS&&window.CONTRACTS.updated?` (updated ${esc(long(window.CONTRACTS.updated))})`:""}.</p>`;
     paintSel();
     if(pitch&&p.mlbDebutDate)loadEWL(p.id,d);
   }catch(e){
