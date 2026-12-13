@@ -175,7 +175,7 @@ const fshort=new Intl.DateTimeFormat("en-US",{weekday:"short",month:"short",day:
 const GROUPS=[{id:"C",label:"Catchers",test:p=>p==="C"},{id:"IF",label:"Infielders",test:p=>["1B","2B","3B","SS"].includes(p)},{id:"OF",label:"Outfielders",test:p=>["LF","CF","RF"].includes(p)},{id:"DH",label:"Designated hitters",test:p=>p==="DH"},{id:"P",label:"Pitchers",test:p=>p==="P"}];
 const POSORD=["C","1B","2B","3B","SS","LF","CF","RF","DH","P"];
 
-const VIEWS=[{id:"depth",label:"Depth chart"},{id:"r40",label:"40-man roster"},{id:"active",label:"Active roster"},{id:"tx",label:"Transactions"}];
+const VIEWS=[{id:"active",label:"Active roster"},{id:"r40",label:"40-man roster"},{id:"depth",label:"Depth chart"},{id:"tx",label:"Transactions"}];
 const TXF=[{id:"all",label:"All"},{id:"trade",label:"Trades",test:t=>t==="Trade"||t.includes("Waivers")},{id:"sign",label:"Signings",test:t=>t.startsWith("Signed")||t==="Selected"},{id:"move",label:"Roster moves",test:t=>!(t==="Trade"||t.includes("Waivers")||t.startsWith("Signed")||t==="Selected")}];
 const st={view:"r40",txf:"all",txMonth:"last15",txPlayer:"",sel:new Set(),anchor:null};
 

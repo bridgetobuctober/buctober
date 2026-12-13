@@ -159,7 +159,7 @@ Each page is a single self-contained HTML file with inline CSS and JS (shared sc
   - The page footer credits the spreadsheet and its "Updated" date (cell B1). Missing fields show "Unknown"; the Salaries section only appears when he has salaries.
 
 ### Roster (`roster.html`)
-- **Tabs:** Depth chart | 40-man roster (default, owner Dec 13, 2026) | Active roster | Transactions. No coaches tab and no non-roster tab (the owner may add NRI in spring).
+- **Tabs:** Active roster | 40-man roster (default) | Depth chart | Transactions (order and default set by the owner, Dec 13, 2026). No coaches tab and no non-roster tab (the owner may add NRI in spring).
 - **Position players always come before pitchers.**
 - **Depth chart:** position cards pinned to spots on a thin gold outline of a generic field (330 ft lines, 400 ft CF, 90 ft bases, infield arc, mound). Only fair territory is drawn, with straight foul lines, and it's flattened a bit like a lower camera angle. The field keeps its proportions, so the lines and cards stay lined up. A PNC Park outline was tried and dropped.
   - The starter is listed first in bold; each player shows jersey number and B/T (from the 40-man roster).
