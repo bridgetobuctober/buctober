@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* One player, opened by clicking a name on any page: player.html?id=668804 or ?name=Bryan%20Reynolds.
-   Live from the MLB Stats API and Baseball Savant's percentile file; contract fields come from
-   player-contracts.js, which is filled in by hand. */
+   Live from the MLB Stats API and Baseball Savant's player page; contract fields come from
+   player-contracts.js (generated from a payroll spreadsheet by update-contracts.py). */
 :root{color-scheme:dark;--bg:#333333;--ink:#DDDDDD;--gold:#997E3B;--red:#AB1E2E;--line:#454545;--row:#383838;--dim:#9a9a9a;--bar:#2b2b2b;--card:#2e2e2e}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -73,14 +73,26 @@ tbody tr.sel td{background:var(--gold)!important;color:#000!important}
 @media(min-width:1000px){.pct{grid-template-columns:3fr 2fr}}
 .pct .side{display:grid;gap:22px;align-content:start}
 .pct h4{font:600 13px "Barlow",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:0 0 6px}
-.pr{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:12px;min-height:34px}
+.pr{display:grid;grid-template-columns:150px minmax(0,1fr) 50px;align-items:center;gap:12px;min-height:34px}
+.pr .val{font:600 15px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.pr.uq .fill{opacity:.4}
+.trk .dot.unq{width:14px;height:14px;margin:-7px 0 0 -7px;opacity:.55;box-shadow:none}
 .pr .lab{font:600 15px "Barlow Semi Condensed",sans-serif;text-align:right}
 .trk{position:relative;height:30px}
 .trk::before{content:"";position:absolute;left:14px;right:14px;top:50%;height:4px;margin-top:-2px;background:var(--line);border-radius:2px}
 .trk .mid{position:absolute;left:50%;top:6px;bottom:6px;width:1px;background:#5a5a5a}
 .trk .fill{position:absolute;left:14px;top:50%;height:6px;margin-top:-3px;border-radius:3px}
 .trk .dot{position:absolute;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;display:grid;place-items:center;font:700 14px "Barlow Semi Condensed",sans-serif;color:#111;box-shadow:0 0 0 2px var(--bg)}
-.scale{display:flex;justify-content:space-between;margin:2px 0 0 162px;color:var(--dim);font-size:13px}
+.scale{display:flex;justify-content:space-between;margin:2px 62px 0 162px;color:var(--dim);font-size:13px}
+/* pitch usage */
+.pu{display:grid;grid-template-columns:42px minmax(30px,1fr) 34px 104px 34px minmax(30px,1fr) 42px;align-items:center;gap:6px;min-height:34px;font:600 15px "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.pu.head{min-height:0;margin-bottom:4px;padding-bottom:6px;border-bottom:1px solid var(--gold);font:600 13px "Barlow",sans-serif;color:var(--gold)}
+.pu .hl2{grid-column:1/3}.pu .hc{grid-column:3/6;text-align:center}.pu .hr{grid-column:6/8;text-align:right}
+.pu .pp.l{text-align:right}
+.pu .rv{text-align:center}
+.pu .pn{text-align:center;border:1px solid var(--gold);border-radius:999px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ub{display:flex;height:16px}.ub.l{justify-content:flex-end}
+.ub i{display:block;height:100%;background:var(--gold);border-radius:3px}
 /* top 10 */
 .t10{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .t10 div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;align-items:baseline;gap:12px}
@@ -113,7 +125,7 @@ tbody tr.sel td{background:var(--gold)!important;color:#000!important}
 .drawer a.soon{color:var(--dim)}
 .drawer a.soon em{font-style:normal;font-size:13px}
 .drawer hr{border:0;border-top:1px solid var(--line);margin:8px 20px}
-@media(max-width:600px){.asof{display:none}.logo{margin-left:auto;height:44px}table{font-size:14px}th,td{padding:6px 7px}.pr{grid-template-columns:110px minmax(0,1fr)}.scale{margin-left:122px}.prof{grid-template-columns:minmax(0,1fr)}.prof dt{border-bottom:0;padding-bottom:0}}
+@media(max-width:600px){.asof{display:none}.logo{margin-left:auto;height:44px}table{font-size:14px}th,td{padding:6px 7px}.pr{grid-template-columns:110px minmax(0,1fr) 44px}.scale{margin-left:122px;margin-right:56px}.pu{grid-template-columns:36px minmax(20px,1fr) 28px 88px 28px minmax(20px,1fr) 36px;gap:4px}.prof{grid-template-columns:minmax(0,1fr)}.prof dt{border-bottom:0;padding-bottom:0}}
 @media(prefers-reduced-motion:reduce){.drawer,.scrim{transition:none}}
 </style>
 </head>
@@ -151,7 +163,6 @@ tbody tr.sel td{background:var(--gold)!important;color:#000!important}
 <script>
 {
 const API="https://statsapi.mlb.com/api/v1";
-const SAVANT="https://baseballsavant.mlb.com/leaderboard/percentile-rankings";
 const PIT=134;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const view=document.getElementById("view");
@@ -226,14 +237,15 @@ function hRates(s){
 function tbl(cols,rows,foot){
   const th=cols.map(c=>`<th class="${c[2]?"l":""}">${c[0]}</th>`).join("");
   const tr=r=>`<tr data-id="${esc(r.key)}" class="${r.cls||""}">`+cols.map(c=>`<td class="${c[2]?"l":""}">${c[1](r)}</td>`).join("")+"</tr>";
-  return `<div class="scroll"><table class="hl"><thead><tr>${th}</tr></thead><tbody>${rows.map(tr).join("")}</tbody>${foot?`<tfoot>${tr(foot).replace(/^<tr[^>]*>/,"<tr>")}</tfoot>`:""}</table></div>`;
+  const ft=[].concat(foot||[]);
+  return `<div class="scroll"><table class="hl"><thead><tr>${th}</tr></thead><tbody>${rows.map(tr).join("")}</tbody>${ft.length?`<tfoot>${ft.map(f=>tr(f).replace(/^<tr[^>]*>/,"<tr>")).join("")}</tfoot>`:""}</table></div>`;
 }
 const v=k=>r=>r.s[k]??"—";
 const HSTD=[["G",v("gamesPlayed")],["PA",v("plateAppearances")],["AB",v("atBats")],["R",v("runs")],["H",v("hits")],["2B",v("doubles")],["3B",v("triples")],["HR",v("homeRuns")],["RBI",v("rbi")],["BB",v("baseOnBalls")],["SO",v("strikeOuts")],["SB",v("stolenBases")],["CS",v("caughtStealing")],["AVG",v("avg")],["OBP",v("obp")],["SLG",v("slg")],["OPS",v("ops")]];
 const PSTD=[["W",v("wins")],["L",v("losses")],["ERA",v("era")],["G",v("gamesPlayed")],["GS",v("gamesStarted")],["SV",v("saves")],["HLD",v("holds")],["IP",v("inningsPitched")],["H",v("hits")],["R",v("runs")],["ER",v("earnedRuns")],["HR",v("homeRuns")],["BB",v("baseOnBalls")],["SO",v("strikeOuts")],["WHIP",v("whip")]];
 // Earned W-L columns (starts only; filled in once each start is checked, see loadEWL). A row's key is
 // "season|team" (a traded season's total row and the career row use "season|" and "car").
-const ewCell=i=>r=>+((r.s||{}).gamesStarted)>0?`<span class="ewl" data-k="${esc(r.ek)}" data-i="${i}">…</span>`:"—";
+const ewCell=i=>r=>!r.milb&&+((r.s||{}).gamesStarted)>0?`<span class="ewl" data-k="${esc(r.ek)}" data-i="${i}">…</span>`:"—";
 const PSTDE=[PSTD[0],PSTD[1],["EW",ewCell(0)],["EL",ewCell(1)],...PSTD.slice(2)];
 // relievers: inherited runners (on base when he came in), how many scored, and IRS ÷ IR (lower is better)
 const IR=[["IR",v("inheritedRunners")],["IRS",v("inheritedRunnersScored")]];
@@ -329,19 +341,37 @@ function recent(d){
   return sec("Last 7 Days",a,days)+sec(`Last ${Math.min(10,ten.length)||10} Games`,b,span(ten));
 }
 
-// year-by-year rows: a traded season shows its total (bold), then each team (dim)
-function seasonRows(splits){
+// year-by-year rows: a season with more than one team shows its total (bold, "N teams"), then each team (dim)
+// levels named like Baseball-Reference; before 2021 the API calls them A(Full), A(Adv), A(Short) and ROA
+const LVL=["DSL","GCL","AZL","FCL","ACL","Rk","A-","A","A+","AA","AAA","MLB"];
+function lvlOf(x){
+  const a=(x.sport||{}).abbreviation||"",lg=(x.league||{}).name||"";
+  if(a==="ROK"||a==="RK")return /Dominican/.test(lg)?"DSL":/Florida Complex/.test(lg)?"FCL":/Arizona Complex/.test(lg)?"ACL":/Gulf Coast/.test(lg)?"GCL":/Arizona League/.test(lg)?"AZL":"Rk";
+  return {"A(Full)":"A","A(Adv)":"A+","A(Short)":"A-",ROA:"Rk"}[a]||a;
+}
+function seasonRows(splits,pre=""){
   const by=new Map();
   splits.forEach(x=>{(by.get(x.season)||by.set(x.season,[]).get(x.season)).push(x)});
   const out=[];
   by.forEach((list,yr)=>{
     const tot=list.find(x=>!x.team),teams=list.filter(x=>x.team);
     if(tot&&teams.length>1){
-      out.push({key:yr+"t",yr,team:`${teams.length} teams`,s:tot.stat,cls:"tot",ek:yr+"|"});
-      teams.forEach((x,i)=>out.push({key:yr+"-"+i,yr,team:x.team.name,s:x.stat,cls:"part",lvl:x.sport?.abbreviation,ek:yr+"|"+x.team.name}));
-    }else{const x=teams[0]||tot;out.push({key:yr,yr,team:x.team?x.team.name:"",s:x.stat,lvl:x.sport?.abbreviation,ek:yr+"|"})}
+      const lv=[...new Set(teams.map(lvlOf))].sort((a,b)=>LVL.indexOf(a)-LVL.indexOf(b)).join("-");
+      out.push({key:pre+yr+"t",yr,team:`${teams.length} teams`,s:tot.stat,cls:"tot",lvl:lv,ek:yr+"|"});
+      teams.forEach((x,i)=>out.push({key:pre+yr+"-"+i,yr,team:x.team.name,s:x.stat,cls:"part",lvl:lvlOf(x),ek:yr+"|"+x.team.name}));
+    }else{const x=teams[0]||tot;out.push({key:pre+yr,yr,team:x.team?x.team.name:"",s:x.stat,lvl:lvlOf(x),ek:yr+"|"})}
   });
   return out;
+}
+// his age in a season, the way Baseball-Reference counts it: age on June 30 of that year
+function seasonAge(born,yr){if(!born)return"";const[y,m]=born.split("-").map(Number);return +yr-y-(m>6?1:0)}
+// batting average with runners in scoring position (a traded season can come back one row per team)
+function rispAvg(sp){
+  if(!sp||!sp.length)return null;
+  const t=sp.find(x=>!x.team);if(t)return t.stat.avg;
+  if(sp.length===1)return sp[0].stat.avg;
+  const h=sp.reduce((a,x)=>a+(+x.stat.hits||0),0),ab=sp.reduce((a,x)=>a+(+x.stat.atBats||0),0);
+  return ab?r3(h/ab):null;
 }
 function current(d){
   const rows=seasonRows(d.yby.filter(x=>+x.season===d.year));
@@ -354,55 +384,113 @@ function current(d){
     advCols=[["BF",()=>bf],["K%",()=>pct(s.strikeOuts/bf)],["BB%",()=>pct(s.baseOnBalls/bf)],["K/9",()=>r2(s.strikeOuts*27/o)],["BB/9",()=>r2(s.baseOnBalls*27/o)],["HR/9",()=>r2(s.homeRuns*27/o)],["FIP",()=>r2(sm.fip)],["xFIP",()=>r2(sm.xfip)],["ERA-",()=>isFinite(sm.eraMinus)?Math.round(sm.eraMinus):"—"],["WAR",()=>r1(sm.war)]];
   }else{
     const pa=+s.plateAppearances||0;
-    advCols=[["PA",()=>pa],["BB%",()=>pct(s.baseOnBalls/pa)],["K%",()=>pct(s.strikeOuts/pa)],["ISO",()=>adv.iso??"—"],["BABIP",()=>s.babip??"—"],["wOBA",()=>r3(sm.woba)],["wRC+",()=>isFinite(sm.wRcPlus)?Math.round(sm.wRcPlus):"—"],["WAR",()=>r1(sm.war)]];
+    advCols=[["PA",()=>pa],["BB%",()=>pct(s.baseOnBalls/pa)],["K%",()=>pct(s.strikeOuts/pa)],["ISO",()=>adv.iso??"—"],["BABIP",()=>s.babip??"—"],["wOBA",()=>r3(sm.woba)],["RISP AVG",()=>d.risp??"—"],["wRC+",()=>isFinite(sm.wRcPlus)?Math.round(sm.wRcPlus):"—"],["WAR",()=>r1(sm.war)]];
   }
   const advT=tbl([["",()=>"Season",true],...advCols],[{key:"adv",s:{}}]);
   return sec(`${d.year} Full Season`,std+advT,d.pitch?"Regular season · WAR is MLB's own figure (FanGraphs method), not Baseball-Reference's bWAR":"Regular season · WAR and wRC+ are MLB's own figures (FanGraphs method), not Baseball-Reference's bWAR or OPS+");
 }
+// MLB and minor-league seasons in one table, like Baseball-Reference: each year's minor-league rows first
+// ("N teams" total, then each team), then the MLB rows. WAR, wRC+, FIP and Earned W-L are MLB only.
 function career(d){
-  if(d.yby.length){
-    const rows=seasonRows(d.yby);
-    // per-season WAR and wRC+ (FIP for pitchers): a team row uses that team's figure, a season/total row the season's
-    const sm=d.sabYears||[],by={};
-    sm.forEach(x=>{const k=x.season+"|"+(x.team?x.team.name:"");if(!by[k])by[k]=x.stat});
-    rows.forEach(r=>{r.sm=(r.cls==="tot"?null:by[r.yr+"|"+r.team])||by[r.yr+"|"]||{}});
-    // career: WAR adds up; wRC+ is weighted by PA and FIP by innings, over full seasons
-    const full=rows.filter(r=>r.cls!=="part");
-    const wsum=(f,w)=>{let a=0,b=0;full.forEach(r=>{const x=f(r),y=w(r);if(isFinite(x)&&y){a+=x*y;b+=y}});return b?a/b:NaN};
-    const car={war:full.reduce((a,r)=>a+(isFinite(r.sm.war)?r.sm.war:0),0),
-      wRcPlus:wsum(r=>r.sm.wRcPlus,r=>+r.s.plateAppearances||0),fip:wsum(r=>r.sm.fip,r=>outs(r.s.inningsPitched))};
-    const extra=d.pitch?[["FIP",r=>r2(r.sm.fip)],["WAR",r=>r1(r.sm.war)]]:[["wRC+",r=>isFinite(r.sm.wRcPlus)?Math.round(r.sm.wRcPlus):"—"],["WAR",r=>r1(r.sm.war)]];
-    const cols=[["Year",r=>r.cls==="part"?"":esc(r.yr),true],["Team",r=>esc(r.team),true],...(d.pitch?pcols(d):HSTD),...extra];
-    return sec("Career Stats",tbl(cols,rows,d.career?{key:"car",yr:"Career",team:"",s:d.career,sm:sm.length?car:{},cls:"",ek:"car"}:null),"MLB regular season · WAR, wRC+ and FIP are MLB's own figures");
-  }
-  if(d.milb&&d.milb.length){
-    const rows=seasonRows(d.milb.filter(x=>x.team||true));
-    const cols=[["Year",r=>r.cls==="part"?"":esc(r.yr),true],["Team",r=>esc(r.team),true],["Lvl",r=>esc(r.lvl||""),true],...(d.pitch?PSTD:HSTD)];
-    return sec("Career Stats",tbl(cols,rows),"Minor leagues (no MLB games yet)");
-  }
-  return sec("Career Stats",`<p class="none">No MLB games yet.</p>`);
+  const mlb=seasonRows(d.yby);
+  const sm=d.sabYears||[],by={};
+  sm.forEach(x=>{const k=x.season+"|"+(x.team?x.team.name:"");if(!by[k])by[k]=x.stat});
+  mlb.forEach(r=>{r.lvl="MLB";r.sm=(r.cls==="tot"?null:by[r.yr+"|"+r.team])||by[r.yr+"|"]||{}});
+  const milb=seasonRows(d.milb||[],"m").map(r=>({...r,milb:true,sm:{}}));
+  if(!mlb.length&&!milb.length)return sec("Career Stats",`<p class="none">No games yet.</p>`);
+  const years=[...new Set([...mlb,...milb].map(r=>+r.yr))].sort((a,b)=>a-b);
+  const rows=years.flatMap(y=>[...milb.filter(r=>+r.yr===y),...mlb.filter(r=>+r.yr===y)]);
+  // career: WAR adds up; wRC+ is weighted by PA and FIP by innings, over full MLB seasons
+  const full=mlb.filter(r=>r.cls!=="part");
+  const wsum=(f,w)=>{let a=0,b=0;full.forEach(r=>{const x=f(r),y=w(r);if(isFinite(x)&&y){a+=x*y;b+=y}});return b?a/b:NaN};
+  const car={war:full.reduce((a,r)=>a+(isFinite(r.sm.war)?r.sm.war:0),0),
+    wRcPlus:wsum(r=>r.sm.wRcPlus,r=>+r.s.plateAppearances||0),fip:wsum(r=>r.sm.fip,r=>outs(r.s.inningsPitched))};
+  const extra=!mlb.length?[]:d.pitch?[["FIP",r=>r2(r.sm.fip)],["WAR",r=>r1(r.sm.war)]]:[["wRC+",r=>isFinite(r.sm.wRcPlus)?Math.round(r.sm.wRcPlus):"—"],["WAR",r=>r1(r.sm.war)]];
+  const stat=d.pitch?(mlb.length?pcols(d):PSTD):HSTD;
+  const cols=[["Year",r=>r.cls==="part"||r.foot?"":esc(r.yr),true],["Age",r=>r.cls==="part"||r.foot?"":seasonAge(d.born,r.yr)],["Team",r=>esc(r.team),true],["Lvl",r=>esc(r.lvl||""),true],...stat,...extra];
+  const foot=[];
+  if(d.career&&mlb.length)foot.push({key:"car",foot:true,team:"MLB Career",lvl:"",s:d.career,sm:sm.length?car:{},ek:"car"});
+  if(d.milbCareer&&milb.length)foot.push({key:"mcar",foot:true,milb:true,team:"Minor League Career",lvl:"",s:d.milbCareer,sm:{}});
+  return sec("Career Stats",tbl(cols,rows,foot),mlb.length?"Regular season, MLB and minor leagues · WAR, wRC+ and FIP are MLB's own figures (MLB seasons only)":"Minor leagues (no MLB games yet)");
 }
 
-// Statcast percentile rankings (Baseball Savant). Red = better than average, blue = worse, grey = the 50th (like Savant).
-const SC_BAT=[["Batting",[["xwoba","xwOBA"],["xba","xBA"],["xslg","xSLG"],["exit_velocity","Avg Exit Velocity"],["brl_percent","Barrel %"],["hard_hit_percent","Hard-Hit %"],["bat_speed","Bat Speed"],["squared_up_rate","Squared-Up %"],["chase_percent","Chase %"],["whiff_percent","Whiff %"],["k_percent","K %"],["bb_percent","BB %"]]],
-  ["Fielding",[["oaa","Range (OAA)"],["arm_strength","Arm Strength"]]],["Running",[["sprint_speed","Sprint Speed"]]]];
-const SC_PIT=[["Pitching",[["xera","xERA"],["xba","xBA"],["fb_velocity","Fastball Velo"],["exit_velocity","Avg Exit Velocity"],["chase_percent","Chase %"],["whiff_percent","Whiff %"],["k_percent","K %"],["bb_percent","BB %"],["brl_percent","Barrel %"],["hard_hit_percent","Hard-Hit %"]]],
-  ["Spin",[["fb_spin","Fastball Spin"],["curve_spin","Curveball Spin"]]]];
+// Statcast percentile rankings, laid out like Savant's chart (same metrics, groups and rules, taken from
+// Savant's own player page). Red = better than average, blue = worse, grey = the 50th. A metric with a value
+// but no percentile (he's short of Savant's playing-time minimum) is drawn lighter, with no number, where he
+// would rank (from the league average and spread, as Savant does). The figure on the right is his actual value.
+// Each metric: [label, value field, percentile field, format, flags: r = only when he has a value, i = lower is better]
+const SC={
+  batterValue:["Value",[["Batting Run Value","swing_take_run_value","percent_rank_swing_take_run_value","rv"],["Baserunning Run Value","runner_run_value","percent_rank_runner_run_value","rv"],["Fielding Run Value","fielding_run_value","percent_rank_fielding_run_value","rv"]]],
+  batting:["Batting",[["xwOBA","xwoba","percent_rank_xwoba","x3"],["xBA","xba","percent_rank_xba","x3"],["xSLG","xslg","percent_rank_xslg","x3"],["Avg Exit Velo","exit_velocity_avg","percent_rank_exit_velocity_avg","d1"],["Barrel %","barrel_batted_rate","percent_rank_barrel_batted_rate","d1"],["Hard-Hit %","hard_hit_percent","percent_rank_hard_hit_percent","d1"],["LA Sweet-Spot %","sweet_spot_percent","percent_rank_sweet_spot_percent","d1","r"],["Bat Speed","avg_swing_speed","percent_rank_swing_speed","d1","r"],["Squared-Up %","squared_up_swing","percent_rank_squared_up_swing","d1","r"],["Chase %","oz_swing_percent","percent_rank_chase_percent","d1","i"],["Whiff %","whiff_percent","percent_rank_whiff_percent","d1","i"],["K %","k_percent","percent_rank_k_percent","d1","i"],["BB %","bb_percent","percent_rank_bb_percent","d1"]]],
+  fielding:["Fielding",[["Range (OAA)","outs_above_average","percent_rank_oaa","int","r"],["Arm Value","fielding_run_value_arm","percent_rank_fielding_run_value_arm","rv","r"],["Arm Strength","arm_overall","percent_rank_arm_overall","d1","r"],["1B Receiving","runs_1b_receiving","percent_rank_runs_1b_receiving","rv","r"]]],
+  catching:["Catching",[["Blocks Above Avg","blocks_above_average","percent_rank_blocks_above_average","int"],["CS Above Avg","cs_above_average","percent_rank_cs_above_average","int"],["Framing","fielding_run_value_framing","percent_rank_fielding_run_value_framing","rv"],["Pop Time","pop_2b","percent_rank_pop_2b","d2","i"]]],
+  running:["Running",[["Sprint Speed","sprint_speed","percent_speed_order","d1"]]],
+  pitcherValue:["Value",[["Pitching Run Value","swing_take_run_value","percent_rank_swing_take_run_value","rv"],["Fastball Run Value","pitch_run_value_fastball","percent_rank_pitch_run_value_fastball","rv"],["Breaking Run Value","pitch_run_value_breaking","percent_rank_pitch_run_value_breaking","rv"],["Offspeed Run Value","pitch_run_value_offspeed","percent_rank_pitch_run_value_offspeed","rv"]]],
+  pitching:["Pitching",[["xERA","xera","percent_rank_xwoba","d2","i"],["xBA","xba","percent_rank_xba","x3","i"],["Fastball Velo","fastball_velo","percent_rank_fastball_velo","d1"],["Avg Exit Velo","exit_velocity_avg","percent_rank_exit_velocity_avg","d1","i"],["Chase %","oz_swing_percent","percent_rank_chase_percent","d1"],["Whiff %","whiff_percent","percent_rank_whiff_percent","d1"],["K %","k_percent","percent_rank_k_percent","d1"],["BB %","bb_percent","percent_rank_bb_percent","d1","i"],["Barrel %","barrel_batted_rate","percent_rank_barrel_batted_rate","d1","i"],["Hard-Hit %","hard_hit_percent","percent_rank_hard_hit_percent","d1","i"],["GB %","groundballs_percent","percent_rank_groundballs_percent","d1"],["Extension","fastball_extension","percent_rank_fastball_extension","d1"]]]
+};
+const SC_HIT=["batterValue","batting","fielding","catching","running"],SC_PITCH=["pitcherValue","pitching"];
+const SC_VALUES=[...new Set(Object.values(SC).flatMap(g=>g[1].map(m=>m[1])))];
+const SC_FIELDS=[...new Set(Object.values(SC).flatMap(g=>g[1].flatMap(m=>[m[1],m[2]])))];
 function mix(a,b,t){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=h(a),B=h(b);return"#"+A.map((x,i)=>Math.round(x+(B[i]-x)*t).toString(16).padStart(2,"0")).join("")}
 function pColor(p){return p>=50?mix("#8a8a8a","#AB1E2E",(p-50)/50):mix("#8a8a8a","#5f8fbf",(50-p)/50)}
 function ink(c){const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);return .2126*r+.7152*g+.0722*b<.45?"#fff":"#111"}
+const has=(o,k)=>o[k]!=null&&o[k]!=="";
+function scFmt(x,f){
+  const n=+x;if(x==null||x===""||!isFinite(n))return"—";
+  if(f==="rv"||f==="int")return String(Math.round(n)||0);
+  return f==="x3"?r3(n):f==="d2"?n.toFixed(2):n.toFixed(1);
+}
+// normal distribution (where a value sits against the league average and spread), as a 1-100 percentile
+function cdf(z){const t=1/(1+.2316419*Math.abs(z)),y=.3989423*Math.exp(-z*z/2)*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-y:y}
+function estPct(row,m,avg){
+  const a=avg[m[1]];if(!a||!a[1])return 50;
+  const n=+row[m[1]],z=((m[4]||"").includes("i")?a[0]-n:n-a[0])/a[1];
+  return Math.max(1,Math.min(100,Math.round(cdf(z)*100)));
+}
 function statcast(d){
-  const row=d.savant;
-  if(!row)return sec(`${d.year} Percentile Rankings`,`<p class="none">No Statcast percentiles for ${d.year} (Savant ranks qualified MLB players only).</p>`,"Baseball Savant");
-  const groups=(d.pitch?SC_PIT:SC_BAT).map(([g,list])=>{
-    const bars=list.filter(([k])=>row[k]!==""&&row[k]!=null).map(([k,l])=>{
-      const p=Math.max(0,Math.min(100,+row[k])),c=pColor(p);
-      const x=`calc(14px + (100% - 28px) * ${p/100})`;
-      return `<div class="pr" title="${esc(l)}: ${p}th percentile"><span class="lab">${esc(l)}</span><div class="trk"><span class="mid"></span><span class="fill" style="width:calc((100% - 28px) * ${p/100});background:${c}"></span><span class="dot" style="left:${x};background:${c};color:${ink(c)}">${p}</span></div></div>`;
+  const sv=d.sav,row=sv&&sv.row;
+  const title=`${d.year} Percentile Rankings`;
+  if(!row)return sec(title,`<p class="none">No Statcast data for ${d.year}.</p>`,"Baseball Savant");
+  const any=new Set(sv.has||[]);
+  // Savant's rules: a metric appears if he has it in any season; "r" metrics only when he has it this season;
+  // Catching only when he has a catching figure this season
+  const groups=(d.pitch?SC_PITCH:SC_HIT).map(k=>{
+    const[name,list]=SC[k];
+    const ms=list.filter(m=>any.has(m[1])&&(!(m[4]||"").includes("r")||has(row,m[1])));
+    if(!ms.length||(k==="catching"&&!ms.some(m=>has(row,m[1]))))return"";
+    const bars=ms.map(m=>{
+      const[l,vk,pk,f]=m,val=scFmt(row[vk],f);
+      let p=null,q=false;
+      if(has(row,pk)){p=Math.max(0,Math.min(100,+row[pk]));q=true}else if(has(row,vk))p=estPct(row,m,sv.avg||{});
+      let trk=`<span class="mid"></span>`;
+      if(p!=null){
+        const c=pColor(p),x=`calc(14px + (100% - 28px) * ${p/100})`;
+        trk+=`<span class="fill" style="width:calc((100% - 28px) * ${p/100});background:${c}"></span>`+(q
+          ?`<span class="dot" style="left:${x};background:${c};color:${ink(c)}">${p}</span>`
+          :`<span class="dot unq" style="left:${x};background:${c}"></span>`);
+      }
+      const tip=p==null?`${l}: no figure this season`:q?`${l}: ${val} · ${p}th percentile`:`${l}: ${val} · not qualified (would be about the ${p}th percentile)`;
+      return `<div class="pr${p!=null&&!q?" uq":""}" title="${esc(tip)}"><span class="lab">${esc(l)}</span><div class="trk">${trk}</div><span class="val">${val}</span></div>`;
     }).join("");
-    return bars?`<div><h4>${g}</h4>${bars}<div class="scale"><span>Poor</span><span>Average</span><span>Great</span></div></div>`:"";
+    return `<div><h4>${name}</h4>${bars}<div class="scale"><span>Poor</span><span>Average</span><span>Great</span></div></div>`;
   }).filter(Boolean);
-  return sec(`${d.year} Percentile Rankings`,`<div class="pct">${groups[0]||""}<div class="side">${groups.slice(1).join("")}</div></div><p class="note">Percentile among qualified MLB players; higher is better (so a high K % percentile means few strikeouts for a hitter, many for a pitcher). Data: Baseball Savant.</p>`,"Statcast");
+  const left=groups.slice(0,2).join(""),right=d.pitch?usage(d):groups.slice(2).join("");
+  return sec(title,`<div class="pct"><div class="side">${left}</div>${right?`<div class="side">${right}</div>`:""}</div><p class="note">Percentile among qualified MLB players; higher is better (so a high K % percentile means few strikeouts for a hitter, many for a pitcher). A lighter bar with no number means he's short of the playing-time minimum; it shows where he would rank. The number on the right is his actual figure; run values are runs above average.${d.pitch?" Pitch run value: runs saved compared with an average pitch (+ is good for him).":""} Data: Baseball Savant.</p>`,"Statcast");
+}
+// pitchers: usage of each pitch vs. left- and right-handed hitters, most used first, run value in the middle
+const PITCH={FF:"4-Seam",SI:"Sinker",FC:"Cutter",SL:"Slider",ST:"Sweeper",SV:"Slurve",CU:"Curveball",KC:"Knuckle Curve",CS:"Slow Curve",CH:"Changeup",FS:"Split",FO:"Forkball",SC:"Screwball",KN:"Knuckleball",EP:"Eephus"};
+function usage(d){
+  // pitches under 1% of his total are left off, as on Savant
+  const all=((d.sav||{}).usage||[]),n=all.reduce((a,x)=>a+(x.t||0),0);
+  const u=all.filter(x=>x.t>0&&x.t>=n*.01).sort((a,b)=>b.t-a.t);
+  if(!u.length)return"";
+  const mx=Math.max(...u.flatMap(x=>[x.Lp,x.Rp]))||1;
+  const pc=v=>Math.round((v||0)*100)+"%";
+  const rv=v=>{const n=Math.round(v||0)||0;return n>0?"+"+n:String(n)};
+  const bar=(v,s)=>`<span class="ub ${s}"><i style="width:${((v||0)/mx*100).toFixed(1)}%"></i></span>`;
+  const rows=u.map(x=>{const nm=PITCH[x.c]||x.n||x.c;
+    return `<div class="pu" title="${esc(`${nm}: ${x.L} pitches to lefties (${pc(x.Lp)}), ${x.R} to righties (${pc(x.Rp)}); run value ${rv(x.Lrv)} vs. LHH, ${rv(x.Rrv)} vs. RHH`)}"><span class="pp l">${pc(x.Lp)}</span>${bar(x.Lp,"l")}<span class="rv">${rv(x.Lrv)}</span><span class="pn">${esc(nm)}</span><span class="rv">${rv(x.Rrv)}</span>${bar(x.Rp,"r")}<span class="pp">${pc(x.Rp)}</span></div>`}).join("");
+  return `<div class="usage"><h4>${d.year} Pitch Usage</h4><div class="pu head"><span class="hl2">Usage vs. LHH</span><span class="hc">Pitch Run Value</span><span class="hr">Usage vs. RHH</span></div>${rows}</div>`;
 }
 
 function top10(d){
@@ -518,27 +606,41 @@ async function leaders(id,year,pitch){
   });
   return out.sort((x,y)=>x.rank-y.rank);
 }
-// Savant's percentile file (about 45 KB), kept for 12 hours in localStorage
-function parseCSV(t){
-  const rows=[];let row=[],f="",q=false;
-  t=t.replace(/^﻿/,"");
-  for(let i=0;i<t.length;i++){const c=t[i];
-    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
-    else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"){row.push(f);rows.push(row);row=[];f=""}else if(c!=="\r")f+=c}
-  if(f||row.length){row.push(f);rows.push(row)}
-  const h=rows.shift()||[];return rows.map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])));
-}
-async function savant(id,year,pitch){
-  const type=pitch?"pitcher":"batter",key=`pghSavant:${type}:${year}`;
-  let csv=null;
-  try{const c=JSON.parse(localStorage.getItem(key)||"null");if(c&&Date.now()-c.t<12*36e5)csv=c.csv}catch(e){}
-  if(!csv){
-    const r=await fetch(`${SAVANT}?type=${type}&year=${year}&csv=true`);if(!r.ok)throw new Error("HTTP "+r.status);
-    csv=await r.text();
-    try{localStorage.setItem(key,JSON.stringify({t:Date.now(),csv}))}catch(e){}
+// Baseball Savant's player page (the page the Savant link opens). Its data block has every season's Statcast
+// values and percentiles, the league averages, and pitch usage by batter hand. The page is about 360 KB, so
+// only the parts used here are kept, for 12 hours, in localStorage (pghSav:<id>).
+function savGrab(t,key){
+  const m=new RegExp("\\n\\s*"+key+"\\s*:\\s*").exec(t);if(!m)return null;
+  const i=m.index+m[0].length;if(t[i]!=="["&&t[i]!=="{")return null;
+  let dp=0,s=false,e=false;
+  for(let j=i;j<t.length;j++){const c=t[j];
+    if(s){if(e)e=false;else if(c==="\\")e=true;else if(c==='"')s=false}
+    else if(c==='"')s=true;else if(c==="["||c==="{")dp++;
+    else if((c==="]"||c==="}")&&--dp===0)return JSON.parse(t.slice(i,j+1));
   }
-  return parseCSV(csv).find(r=>r.player_id===String(id))||null;
+  return null;
 }
+async function savant(p,year){
+  const key=`pghSav:${p.id}`;
+  try{const c=JSON.parse(localStorage.getItem(key)||"null");if(c&&c.year===year&&Date.now()-c.t<12*36e5)return c}catch(e){}
+  const r=await fetch(`https://baseballsavant.mlb.com/savant-player/${encodeURIComponent(p.nameSlug||p.id)}`);
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  let t=await r.text();
+  t=t.slice(Math.max(0,t.indexOf("serverVals")));
+  const rows=(savGrab(t,"statcast")||[]).filter(x=>String(x.player_id)===String(p.id)&&x.year);
+  const cur=rows.find(x=>+x.year===year);
+  const ms=(savGrab(t,"metricSummaryStats")||{})[year]||{};
+  const phb=savGrab(t,"pitchHandedBreakdown"),ph=Array.isArray(phb)?phb.find(x=>+x.year===year):null; // hitters get {}
+  const out={t:Date.now(),year,
+    row:cur?Object.fromEntries(SC_FIELDS.filter(k=>cur[k]!=null).map(k=>[k,cur[k]])):null,
+    has:SC_VALUES.filter(k=>rows.some(x=>x[k]!=null&&x[k]!=="")),
+    avg:Object.fromEntries(SC_VALUES.filter(k=>ms[k]).map(k=>[k,[+ms[k].avg_metric,+ms[k].stddev_metric]])),
+    usage:ph?(ph.yearData||[]).map(x=>({c:x.api_pitch_type_group03||x.pitch_abbrev,n:x.pitch_name,L:x.L,R:x.R,Lp:x.L_percent,Rp:x.R_percent,Lrv:x.L_rv,Rrv:x.R_rv,t:x.total})):[]};
+  try{localStorage.setItem(key,JSON.stringify(out))}catch(e){}
+  return out;
+}
+// the percentile file used before (Dec 2026) is no longer read
+try{Object.keys(localStorage).filter(k=>k.startsWith("pghSavant:")).forEach(k=>localStorage.removeItem(k))}catch(e){}
 
 async function load(){
   try{
@@ -552,15 +654,16 @@ async function load(){
     const stats=(q)=>getJSON(`${API}/people/${id}/stats?${q}`).then(r=>r.stats||[]);
     const debutY=p.mlbDebutDate?+p.mlbDebutDate.slice(0,4):Y;
     const years=[];for(let y=debutY;y<=Y;y++)years.push(y);
-    const [car,cur,log,milb,lead,sv,sab,win]=await Promise.all([
+    const [car,cur,log,milb,lead,sv,sab,win,risp]=await Promise.all([
       soft(stats(`stats=yearByYear,career&group=${g}`)),
       soft(stats(`stats=season,sabermetrics,seasonAdvanced&group=${g}&season=${Y}`)),
       soft(stats(`stats=gameLog&group=${g}&season=${Y}`)),
-      p.mlbDebutDate?null:soft(stats(`stats=yearByYear&group=${g}&leagueListId=milb_all`)),
+      soft(stats(`stats=yearByYear,career&group=${g}&leagueListId=milb_all`)),
       soft(leaders(id,Y,pitch)),
-      soft(savant(id,Y,pitch)),
+      p.mlbDebutDate?soft(savant(p,Y)):null,
       p.mlbDebutDate?soft(stats(`stats=sabermetrics&group=${g}&seasons=${years.join(",")}`)):null,
-      soft(winterTeams())
+      soft(winterTeams()),
+      pitch||!p.mlbDebutDate?null:soft(stats(`stats=statSplits&sitCodes=risp&group=hitting&season=${Y}`))
     ]);
     const pick=(arr,type)=>((arr||[]).find(s=>s.type.displayName===type)||{splits:[]}).splits;
     const one=sp=>(sp.find(x=>!x.team)||sp[sp.length-1]||{}).stat;
@@ -569,8 +672,9 @@ async function load(){
       yby:pick(car,"yearByYear"),career:one(pick(car,"career")),
       season:one(pick(cur,"season")),saber:one(pick(cur,"sabermetrics")),adv:one(pick(cur,"seasonAdvanced")),
       log:pick(log,"gameLog").filter(x=>x.gameType!=="S").sort((a,b)=>a.date.localeCompare(b.date)),
-      milb:pick(milb,"yearByYear").filter(x=>x.team),
-      leaders:lead,savant:sv,sabYears:pick(sab,"sabermetrics"),winter:win||new Set()
+      milb:pick(milb,"yearByYear"),milbCareer:(pick(milb,"career").find(x=>(x.sport||{}).abbreviation==="Minors")||{}).stat /* one row per level, plus "Minors" = all */,born:p.birthDate,
+      leaders:lead,sav:sv,sabYears:pick(sab,"sabermetrics"),winter:win||new Set(),
+      risp:rispAvg(pick(risp,"statSplits"))
     };
     const c=((window.CONTRACTS||{}).players||{})[p.id]||{};
     // pitchers: starter or reliever by this season's games started (same rule as the pitching page)
