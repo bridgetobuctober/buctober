@@ -173,7 +173,7 @@ Each page is a single self-contained HTML file with inline CSS and JS (shared sc
   - The starter is listed first in bold; each player shows jersey number and B/T (from the 40-man roster).
   - Rotation and Bullpen cards go below the field.
   - The diamond collapses to a grid, then a single column, on smaller screens.
-- **40-man roster:** grouped Catchers / Infielders / Outfielders / Pitchers; columns #, Name, Pos, B/T, Ht, Wt, Age, Born, MLB debut.
+- **40-man roster:** grouped Catchers / Infielders / Outfielders / Pitchers; columns #, Name, Pos, B/T, Ht, Wt, Age, Born (M/D/YY, short so it fits on a phone), MiLB Options (options left, from `player-contracts.js` by MLB id; owner Dec 14, 2026, replaced MLB debut). `R40` rows end with the MLB id.
 - **Active roster:** shows the API's current active roster (owner's choice, Dec 2, 2026). In the offseason the API lists the whole 40-man as active, so this tab matches the 40-man tab until Opening Day. The red tag code is kept for any player not on the 40-man.
 - **Transactions:**
   - One log only. A plain-English "Lately" summary was tried and removed (the owner found it hard to read).
