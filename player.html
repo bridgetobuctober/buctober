@@ -450,6 +450,10 @@ function estPct(row,m,avg){
 function statcast(d){
   const sv=d.sav,row=sv&&sv.row;
   const title=`${d.year} Percentile Rankings`;
+  // Savant is slow the first time a player's page is built there (2-5 s), so the page is drawn without it
+  // and this section is filled in when it arrives (d.sav: undefined = loading, null = failed)
+  if(sv===undefined)return sec(title,`<p class="none">Loading Statcast from Baseball Savant…</p>`,"Baseball Savant");
+  if(sv===null)return sec(title,`<p class="none">Couldn't load Statcast from Baseball Savant.</p>`,"Baseball Savant");
   if(!row)return sec(title,`<p class="none">No Statcast data for ${d.year}.</p>`,"Baseball Savant");
   const any=new Set(sv.has||[]);
   // Savant's rules: a metric appears if he has it in any season; "r" metrics only when he has it this season;
@@ -654,13 +658,13 @@ async function load(){
     const stats=(q)=>getJSON(`${API}/people/${id}/stats?${q}`).then(r=>r.stats||[]);
     const debutY=p.mlbDebutDate?+p.mlbDebutDate.slice(0,4):Y;
     const years=[];for(let y=debutY;y<=Y;y++)years.push(y);
-    const [car,cur,log,milb,lead,sv,sab,win,risp]=await Promise.all([
+    const svP=p.mlbDebutDate?soft(savant(p,Y)):null; // not waited for: see statcast()
+    const [car,cur,log,milb,lead,sab,win,risp]=await Promise.all([
       soft(stats(`stats=yearByYear,career&group=${g}`)),
       soft(stats(`stats=season,sabermetrics,seasonAdvanced&group=${g}&season=${Y}`)),
       soft(stats(`stats=gameLog&group=${g}&season=${Y}`)),
       soft(stats(`stats=yearByYear,career&group=${g}&leagueListId=milb_all`)),
       soft(leaders(id,Y,pitch)),
-      p.mlbDebutDate?soft(savant(p,Y)):null,
       p.mlbDebutDate?soft(stats(`stats=sabermetrics&group=${g}&seasons=${years.join(",")}`)):null,
       soft(winterTeams()),
       pitch||!p.mlbDebutDate?null:soft(stats(`stats=statSplits&sitCodes=risp&group=hitting&season=${Y}`))
@@ -673,7 +677,7 @@ async function load(){
       season:one(pick(cur,"season")),saber:one(pick(cur,"sabermetrics")),adv:one(pick(cur,"seasonAdvanced")),
       log:pick(log,"gameLog").filter(x=>x.gameType!=="S").sort((a,b)=>a.date.localeCompare(b.date)),
       milb:pick(milb,"yearByYear"),milbCareer:(pick(milb,"career").find(x=>(x.sport||{}).abbreviation==="Minors")||{}).stat /* one row per level, plus "Minors" = all */,born:p.birthDate,
-      leaders:lead,sav:sv,sabYears:pick(sab,"sabermetrics"),winter:win||new Set(),
+      leaders:lead,sabYears:pick(sab,"sabermetrics"),winter:win||new Set(),
       risp:rispAvg(pick(risp,"statSplits"))
     };
     const c=((window.CONTRACTS||{}).players||{})[p.id]||{};
@@ -688,11 +692,12 @@ async function load(){
     document.getElementById("where").textContent="Live from MLB";
     view.innerHTML=`<div class="hero"><h2>${esc(p.fullName)}${p.primaryNumber?`<span class="num">#${esc(p.primaryNumber)}</span>`:""}</h2><p>${esc(posName)}${team}</p></div>
       ${p.mlbDebutDate
-        ?`<div class="grid2"><div>${profile(p,c)}</div><div>${headline(d)}${recent(d)}</div></div>${current(d)}${career(d)}${statcast(d)}${top10(d)}`
+        ?`<div class="grid2"><div>${profile(p,c)}</div><div>${headline(d)}${recent(d)}</div></div>${current(d)}${career(d)}<div id="sc">${statcast(d)}</div>${top10(d)}`
         :`<div class="grid2"><div>${profile(p,c)}</div><div>${sec("MLB Stats",`<p class="none">No MLB games yet.</p>`)}</div></div>${career(d)}`}
       ${salaries(c)}${transactions(p,d.winter)}${links(p)}
       <p class="note">Stats from the MLB Stats API and Baseball Savant. Contract status, service time, options, FA year and salaries ${(window.CONTRACTS||{}).source?`from ${esc(window.CONTRACTS.source)}`:"are entered by hand"}${window.CONTRACTS&&window.CONTRACTS.updated?` (updated ${esc(long(window.CONTRACTS.updated))})`:""}.</p>`;
     paintSel();
+    if(svP)svP.then(sv=>{d.sav=sv;const el=document.getElementById("sc");if(el)el.innerHTML=statcast(d)});
     if(pitch&&p.mlbDebutDate)loadEWL(p.id,d);
   }catch(e){
     view.innerHTML=`<div class="empty">Couldn't load this player (${esc(e.message)}).<br><button id="retry">Try again</button></div>`;
