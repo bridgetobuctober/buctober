@@ -117,7 +117,9 @@ Each page is a single self-contained HTML file with inline CSS and JS (shared sc
 
 ### Schedule (`schedule.html`)
 - **Tabs:** Full season | Last 7 days | Month (dropdown plus ‹ › arrows; March is folded into April like Baseball-Reference) | Next 7 days | Next 14 days.
-- **Full season and Month:** a Baseball-Reference-style table with Gm#, Date, @, Opp, W/L, R, RA, W-L, Streak, Win, Loss, Save.
+- **Full season and Month:** a Baseball-Reference-style table with Gm#, Date, @, Opp, W/L, R, RA, Inn, W-L, Streak, Win, Loss, Save.
+  - **Inn** is blank for 9-inning games and shows the final inning otherwise (extras, or a shortened game). **W/L** shows "W-wo" / "L-wo" for walk-offs, like B-Ref (owner, Dec 14, 2026).
+  - Both come from the schedule's `hydrate=linescore` (embedded as `XTRA` for now): innings = number of linescore innings; walk-off = the home team won, batted in the last inning, and wasn't ahead before that half-inning.
   - Upcoming rows show time (ET), ballpark and probables instead.
   - A red "Today" divider separates played and upcoming games.
   - Postponed games are dimmed rows.

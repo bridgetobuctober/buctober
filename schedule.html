@@ -321,6 +321,8 @@ const CSV=`2026-03-26,17:15:00Z,N/1,Pittsburgh Pirates,7,0-1,New York Mets,11,1-
 2026-09-26,17:10:00Z,N/1,Pittsburgh Pirates,3,81-80,Detroit Tigers,4,76-85,Comerica Park,Final,Jacob Waguespack,Mason Montgomery,,Kirby Yates,Justin Verlander
 2026-09-27,19:10:00Z,N/1,Pittsburgh Pirates,4,82-80,Detroit Tigers,2,76-86,Comerica Park,Final,Lake Bachar,River Ryan,Mason Montgomery,Jared Jones,River Ryan
 `;
+// Games that weren't a plain 9 innings, or ended on a walk-off, from the schedule's linescore (key date/game#): [innings, walk-off]
+const XTRA={"2026-03-28/1":[11,1],"2026-03-29/1":[10,0],"2026-04-04/1":[9,1],"2026-04-11/1":[11,0],"2026-04-12/1":[9,1],"2026-04-16/1":[10,0],"2026-04-18/1":[13,0],"2026-04-25/1":[10,0],"2026-05-10/1":[12,1],"2026-05-15/1":[10,0],"2026-05-19/1":[10,1],"2026-05-29/1":[9,1],"2026-07-18/2":[9,1],"2026-07-22/1":[10,0],"2026-07-24/1":[10,0],"2026-07-27/1":[10,1],"2026-07-28/1":[12,0],"2026-07-30/1":[9,1],"2026-08-19/1":[9,1],"2026-08-21/1":[10,1],"2026-08-24/1":[12,0],"2026-09-01/1":[9,1],"2026-09-02/1":[10,0],"2026-09-26/1":[9,1]};
 const HR={"2026-09-08": [{"n": "Rafael Flores Jr.", "t": "Pittsburgh Pirates", "c": 8}, {"n": "Kyle Teel", "t": "Chicago White Sox", "c": 4}], "2026-09-09": [{"n": "Esmerlyn Valdez", "t": "Pittsburgh Pirates", "c": 17}, {"n": "Munetaka Murakami", "t": "Chicago White Sox", "c": 31}], "2026-09-10": [{"n": "Oneil Cruz", "t": "Pittsburgh Pirates", "c": 18}], "2026-09-11": [{"n": "Bryan Reynolds", "t": "Pittsburgh Pirates", "c": 17}, {"n": "Alex Bregman", "t": "Chicago Cubs", "c": 25}], "2026-09-12": [{"n": "Michael Busch", "t": "Chicago Cubs", "c": 19}, {"n": "Pedro Ramírez", "t": "Chicago Cubs", "c": 6}, {"n": "Ryan O'Hearn", "t": "Pittsburgh Pirates", "c": 18}], "2026-09-13": [{"n": "Miguel Amaya", "t": "Chicago Cubs", "c": 6}]};
 // season totals right after each game (from that game's box score): wins for W, losses for L, saves for SV
 const DEC={"2026-09-08": {"W": 7, "L": 7}, "2026-09-09": {"W": 3, "L": 7, "S": 11}, "2026-09-10": {"W": 4, "L": 9, "S": 12}, "2026-09-11": {"W": 10, "L": 5}, "2026-09-12": {"W": 9, "L": 5, "S": 6}, "2026-09-13": {"W": 8, "L": 5, "S": 13}};
@@ -354,6 +356,7 @@ const G=CSV.trim().split("\n").map((line,i)=>{
     gm++;g.n=gm;
     const pr=g.atHome?g.hs:g.as,or=g.atHome?g.as:g.hs;g.r=pr;g.ra=or;g.win=pr>or;
     g.prec=g.atHome?g.hrec:g.arec;
+    const x=XTRA[`${g.date}/${g.dh||1}`];g.inn=x&&x[0]!==9?x[0]:"";g.wo=!!(x&&x[1]);
     const t=g.win?"W":"L";streak=streak.t===t?{t,n:streak.n+1}:{t,n:1};g.strk=t+streak.n;
     // records entering the game
     const aw=g.as>g.hs,ar=rec(g.arec),hr=rec(g.hrec);
@@ -387,17 +390,17 @@ function tableView(list){
   let todayDone=false;
   const rows=list.map(g=>{
     let pre="";
-    if(!todayDone&&g.key>TODAY){todayDone=true;pre=`<tr class="today"><td colspan="13">Today · ${fDate.format(new Date(TODAY+"T16:00:00Z"))}</td></tr>`}
+    if(!todayDone&&g.key>TODAY){todayDone=true;pre=`<tr class="today"><td colspan="14">Today · ${fDate.format(new Date(TODAY+"T16:00:00Z"))}</td></tr>`}
     const date=fDate.format(g.ts)+(g.dh?` (${g.dh})`:"");
     const at=g.atHome?"":"@";
-    if(!g.final) return pre+`<tr class="pp" data-id="${g.id}"><td class="n"></td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td colspan="9">${esc(g.status)}</td></tr>`;
+    if(!g.final) return pre+`<tr class="pp" data-id="${g.id}"><td class="n"></td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td colspan="10">${esc(g.status)}</td></tr>`;
     if(!g.played){
       const pp=g.atHome?[g.hp,g.ap]:[g.ap,g.hp];
-      return pre+`<tr class="up" data-id="${g.id}"><td class="n">${g.n}</td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td colspan="5" class="when">${fTime.format(g.ts)} · <span class="dim">${esc(g.venue)}</span></td><td colspan="3" class="p">${pp[0]?pl(pp[0])+" vs. "+pl(pp[1]):"Probables TBD"}</td><td></td></tr>`;
+      return pre+`<tr class="up" data-id="${g.id}"><td class="n">${g.n}</td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td colspan="6" class="when">${fTime.format(g.ts)} · <span class="dim">${esc(g.venue)}</span></td><td colspan="3" class="p">${pp[0]?pl(pp[0])+" vs. "+pl(pp[1]):"Probables TBD"}</td><td></td></tr>`;
     }
-    return pre+`<tr data-id="${g.id}"><td class="n">${g.n}</td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td class="res ${g.win?"w":"l"}">${g.win?"W":"L"}</td><td class="n">${g.r}</td><td class="n">${g.ra}</td><td class="n">${esc(g.prec)}</td><td>${g.strk}</td><td class="p">${pl(g.W)}</td><td class="p">${pl(g.L)}</td><td class="p">${pl(g.S)}</td><td class="bx"><a href="${gameUrl(g)}" title="Box score, plays, videos and recap">Box ›</a></td></tr>`;
+    return pre+`<tr data-id="${g.id}"><td class="n">${g.n}</td><td>${date}</td><td>${at}</td><td>${esc(nick(g.opp))}</td><td class="res ${g.win?"w":"l"}">${g.win?"W":"L"}${g.wo?"-wo":""}</td><td class="n">${g.r}</td><td class="n">${g.ra}</td><td class="n">${g.inn}</td><td class="n">${esc(g.prec)}</td><td>${g.strk}</td><td class="p">${pl(g.W)}</td><td class="p">${pl(g.L)}</td><td class="p">${pl(g.S)}</td><td class="bx"><a href="${gameUrl(g)}" title="Box score, plays, videos and recap">Box ›</a></td></tr>`;
   }).join("");
-  return `<div class="scroll"><table id="tbl"><thead><tr><th class="n">Gm</th><th>Date</th><th></th><th>Opp</th><th>W/L</th><th class="n">R</th><th class="n">RA</th><th class="n">W-L</th><th>Strk</th><th>Win</th><th>Loss</th><th>Save</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="scroll"><table id="tbl"><thead><tr><th class="n">Gm</th><th>Date</th><th></th><th>Opp</th><th>W/L</th><th class="n">R</th><th class="n">RA</th><th class="n" title="Innings, when not 9">Inn</th><th class="n">W-L</th><th>Strk</th><th>Win</th><th>Loss</th><th>Save</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 // player name link (blank names stay blank)
