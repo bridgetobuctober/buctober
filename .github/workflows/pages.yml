@@ -24,11 +24,11 @@ jobs:
     runs-on: windows-latest
     continue-on-error: true   # if MLB Pipeline is down, still publish the rest of the site
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Download MLB Pipeline lists
         shell: powershell
         run: .\update-prospects.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: prospects
           path: data/prospects.js
@@ -41,8 +41,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           name: prospects
@@ -55,9 +55,9 @@ jobs:
           if [ -f data/prospects.js ]; then mkdir _site/data && cp data/prospects.js _site/data/; fi
           touch _site/.nojekyll
           ls -R _site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
