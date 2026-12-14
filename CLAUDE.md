@@ -14,7 +14,7 @@ Built as a preview in Claude (chat) on Dec 1–2, 2026. **Next phase: make every
 | `pitching-splits.html` | Pitching splits: the same, from the pitchers' side (**live** from the API) |
 | `schedule.html` | Schedule |
 | `roster.html` | Roster (depth chart, 40-man, active, transactions) |
-| `standings.html` | NL standings |
+| `standings.html` | MLB standings (divisions and wild card) |
 | `prospects.html` | MLB Pipeline's Pirates Top 30 prospects (reads `data/prospects.js`) |
 | `update-prospects.ps1` | Downloads the prospect lists into `data/prospects.js` (the launcher runs it once a day) |
 | `earned-wl.js` | Earned W-L rules and loaders, shared by `pitching.html`, `pitching-splits.html`, `player.html` and the test (loaded with a `<script>` tag) |
@@ -184,7 +184,10 @@ Each page is a single self-contained HTML file with inline CSS and JS (shared sc
   - Identical repeat entries are deduped, and the team-wide jersey swaps (42 on Jackie Robinson Day, 21 on Roberto Clemente Day) are collapsed to one line each.
 
 ### Standings (`standings.html`)
-- **NL Central** on top, then the **NL Wild Card** (12 non-division leaders, with a red cut line after 3rd).
+- **Full MLB standings** (owner, Dec 14, 2026). Mode chips at the top: **Divisions** (default, not remembered) | **Wild Card**.
+  - Divisions: NL Central, NL East, NL West, AL East, AL Central, AL West (division ids 205, 204, 203, 201, 202, 200). The Pirates summary sits on the NL Central heading.
+  - Wild Card: NL Leaders, NL Wild Card, AL Leaders, AL Wild Card. Leaders = the three division leaders ranked by PCT, with GB from the best of them; wild card tables show the 12 non-leaders with a red cut line. The cut line legend only shows in this view.
+  - One call covers both leagues: `leagueId=103,104`. Expanded EAST/CENT/WEST are against the divisions of the team's own league (matched by division name), INTER against the other league.
 - **View buttons:** All | Standard (default) | Expanded. The choice is remembered in `localStorage`.
 - **Standard columns:** Team, W, L, PCT, GB (WCGB in the wild card table), L10, STRK, RS, RA, DIFF, HOME, AWAY, ≥ .500.
 - **Expanded columns:** X-W/L, 1-RUN, EXTRA, DAY, NIGHT, GRASS, TURF, vs LHP, vs RHP, EAST, CENT, WEST, INTER. The Expanded view keeps Team, W and L.
