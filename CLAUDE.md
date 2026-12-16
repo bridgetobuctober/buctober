@@ -12,7 +12,7 @@ Built as a preview in Claude (chat) on Dec 1–2, 2026. **Next phase: make every
 | `pitching.html` | Pitching stats |
 | `hitting-splits.html` | Hitting splits: combine any number of split dropdowns (**live** from the API) |
 | `pitching-splits.html` | Pitching splits: the same, from the pitchers' side (**live** from the API) |
-| `schedule.html` | Schedule |
+| `schedule.html` | Schedule (**live** from the API) |
 | `roster.html` | Roster (depth chart, 40-man, active, transactions) |
 | `standings.html` | MLB standings (divisions and wild card) |
 | `prospects.html` | MLB Pipeline's Pirates Top 30 prospects (reads `data/prospects.js`) |
@@ -116,18 +116,25 @@ Each page is a single self-contained HTML file with inline CSS and JS (shared sc
   - Test case (`tests/earned-wl-test.html`): Paul Skenes 2025 is 10-10, earned 10-3 (EL 4/8, 6/25, 8/12; EW = his 10 W games). 2026: team earned 40-25, Skenes 10-5.
 
 ### Schedule (`schedule.html`)
-- **Tabs:** Full season | Last 7 days | Month (dropdown plus ‹ › arrows; March is folded into April like Baseball-Reference) | Next 7 days | Next 14 days.
+- **Live** from the API since Dec 16, 2026, with the real date (Eastern). `?today=YYYY-MM-DD` pretends it's another day, for checking views against a past week.
+- **Tabs:** Full season | Last 7 days | Month (dropdown plus ‹ › arrows; March is folded into April like Baseball-Reference) | Next 7 days | Next 14 days. A **Season** dropdown (2012 to next season) shows with Full season and Month.
+- **Default season:** this year; once this year's last game has passed and MLB has posted next year's schedule, next year (so in the winter it opens on the coming season). Month defaults to the current month in season, else the first (upcoming) or last (past) month. Only the tab is remembered (`pghSchedView`).
+- **Data:** one schedule call per season, `gameType=R&hydrate=decisions,linescore,probablePitcher&fields=…` (~200 KB unzipped). Saved trimmed in `localStorage` `pghSched:YYYY`; a season saved 2+ days after its last game, all final, is never fetched again. On an API error the saved copy is shown and the header says "Offline · saved …". Refresh link in the header.
+  - Postponed games are listed under `dates[].date` (the original day); their `officialDate` is the makeup date. `status.startTimeTBD` games show "Time TBD" (their `gameDate` is a placeholder, e.g. 4:33 AM).
+  - Old seasons can take 5+ s the first time (MLB builds them); 2019 did.
 - **Full season and Month:** a Baseball-Reference-style table with Gm#, Date, @, Opp, W/L, R, RA, Inn, W-L, Streak, Win, Loss, Save.
   - **Inn** is blank for 9-inning games and shows the final inning otherwise (extras, or a shortened game). **W/L** shows "W-wo" / "L-wo" for walk-offs, like B-Ref (owner, Dec 14, 2026).
-  - Both come from the schedule's `hydrate=linescore` (embedded as `XTRA` for now): innings = number of linescore innings; walk-off = the home team won, batted in the last inning, and wasn't ahead before that half-inning.
-  - Upcoming rows show time (ET), ballpark and probables instead.
+  - Both come from the schedule's `hydrate=linescore`: innings = number of linescore innings; walk-off = the home team won, batted in the last inning, and wasn't ahead before that half-inning. Checked: all 24 of 2026's marks match the old snapshot.
+  - Upcoming rows show time (ET), ballpark and probables instead. A game in progress shows "Live · Top 5th · score" with a Box link.
   - A red "Today" divider separates played and upcoming games.
   - Postponed games are dimmed rows.
 - **Last 7 days cards:** final score, team records, W/L/SV pitchers and every HR.
-  - Each name has a season-total count right after that game: `W Bubba Chandler (8)`, `SV Mason Montgomery (13)`, `HR Ryan O'Hearn (18)`.
-- **Next 7 and Next 14 days cards:** teams with records entering the game, ballpark, time (ET), and probables with W-L in parentheses.
+  - Each name has a season-total count right after that game: `W Bubba Chandler (8)`, `SV Mason Montgomery (13)`, `HR Ryan O'Hearn (18)` (two in a game: `(17, 18)`).
+  - The counts come from each card's box score, `/api/v1/game/{pk}/boxscore?fields=…` (~20 KB): `stats.batting.homeRuns` for who homered, `seasonStats` for the totals. The schedule's `scoringplays` hydrate is no use here (its descriptions are unfilled templates). Saved per game in `pghSchedBox` (last 60). Checked against the old snapshot for Sep 8–13, 2026: all match.
+- **Next 7 and Next 14 days cards:** teams with records entering the game, ballpark, time (ET), and probables with W-L in parentheses. Today's games count as "next" until final.
+  - Probables' W-L: one `/api/v1/people?personIds=…&hydrate=stats(group=[pitching],type=[season],season=YYYY)` call (the schedule's `probablePitcher(stats(...))` hydrate returns nothing; checked Dec 16, 2026). All teams combined.
+- When a card view is empty (offseason), it says when the last game was and when the next one is ("Opening Day" for game 1).
 - A gold left edge on a card marks a home game.
-- **Preview hack:** `TODAY` is hard-coded to `2026-09-14` so the past and future views have content. Live version: use the real date.
 
 ### Game (`game.html`)
 - Opened from the schedule: the **Box ›** link on a played row, double-clicking a played row, or clicking a Last 7 days card. URL is `game.html?date=YYYY-MM-DD&g=N` (`g` = game of a doubleheader); the page looks up the `gamePk` from the schedule API. `game.html?pk=…` also works.
@@ -217,9 +224,9 @@ The Pirates' `teamId` is **134**. The NL's `leagueId` is **104**. Opponents used
 | Date-range splits | same, with `stats=byDateRange&startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` |
 | Last 15 games | find the team's last 15 game dates from the schedule, then use `byDateRange` from the first of them to today |
 | Schedule with results | `/api/v1/schedule?sportId=1&teamId=134&season=YYYY&gameType=R&startDate=…&endDate=…&hydrate=decisions,venue,probablePitcher` |
-| HRs in a game | `hydrate=scoringplays` on the schedule, or the game's boxscore |
+| HRs in a game | the game's boxscore (`stats.batting.homeRuns`); the schedule's `scoringplays` descriptions are unfilled templates |
 | Season totals as of a game (W/L/SV/HR counts) | `/api/v1/game/{gamePk}/boxscore`: each player's `seasonStats` |
-| Probable pitcher records | try `hydrate=probablePitcher(stats(group=pitching,type=season))` on the schedule (not yet verified) |
+| Probable pitcher records | `/api/v1/people?personIds=…&hydrate=stats(group=[pitching],type=[season],season=YYYY)` (the schedule hydrate doesn't work) |
 | Depth chart / 40-man / active | `/api/v1/teams/134/roster?rosterType=depthChart\|40Man\|active&hydrate=person` (add `&date=YYYY-MM-DD` for a specific day) |
 | Transactions | `/api/v1/transactions?teamId=134&startDate=…&endDate=…` |
 | Standings and expanded splits | `/api/v1/standings?leagueId=104&season=YYYY&standingsTypes=regularSeason&hydrate=team` (`records.splitRecords`: home, away, lastTen, oneRun, extraInning, day, night, grass, turf, left, right, winners, xWinLoss; plus `divisionRecords` and `leagueRecords`) |
